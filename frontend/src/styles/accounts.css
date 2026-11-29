@@ -1,7 +1,7 @@
 /* ---- Accounts: signing in where a private repository fails -------------- */
 
 /* the problem line carries its button at the end, like a label's stamp */
-.problem:has(.problem-action:not([hidden])) { align-items: center; padding-block: 0.4rem; padding-inline-end: 0.4rem; }
+.problem:has(.problem-action:not([hidden])) { align-items: center; padding-block: 0.4rem; }
 .problem:has(.problem-action:not([hidden])) .icon { margin-block-start: 0; }
 .problem span { flex: 1; min-inline-size: 0; }
 .problem-action { flex: none; margin-inline-start: auto; }
@@ -11,7 +11,7 @@
 .add-signin { flex: none; }
 
 /* the sign-in dialogs are wider than a question */
-#signin-token, #signin-code, #accounts { inline-size: min(34rem, calc(100vw - 2rem)); }
+#signin-token, #signin-code, #accounts { inline-size: min(30rem, calc(100vw - 2rem)); }
 
 /* two numbered steps in one box, a cut line between them */
 .steps {
@@ -45,6 +45,11 @@
 .steps input { grid-column: 2 / -1; font-family: var(--mono); }
 .steps label.step-text { grid-column: 2 / -1; }
 
+/* while the token is checked: looks disabled, keeps the focus */
+#signin-token .button[aria-disabled="true"] { opacity: 0.55; border-style: dashed; pointer-events: none; }
+#signin-token .button.ink[aria-disabled="true"] { border-style: solid; }
+#token-input:read-only { color: var(--ink-2); }
+
 #signin-token .field-error { margin-block-end: 0.75rem; }
 #signin-token p.token-keep { margin: 0; font-size: var(--step--1); }
 
@@ -56,7 +61,7 @@
   justify-content: center;
   gap: 0.75rem 1.25rem;
   margin: 0 0 1rem;
-  padding: 1.25rem 1rem;
+  padding: 1rem;
   border: 1px dashed var(--edge);
   border-radius: var(--radius);
   background: var(--well);
@@ -69,7 +74,7 @@
   letter-spacing: 0.12em;
 }
 #signin-code p.code-scope { margin: 0 0 0.75rem; font-size: var(--step--1); }
-#signin-code p.code-wait { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+#signin-code p.code-wait { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: var(--step--1); }
 #signin-code .field-error { margin: 0; }
 
 /* three dots that take turns, standing still for those who ask for less motion */
@@ -117,11 +122,12 @@
 .accounts-list [data-state="none"] .account-tag,
 .accounts-list [data-state="expired"] .account-tag { color: var(--express); }
 #accounts p.account-detail { margin: 0; font-size: var(--step--1); }
+.account-detail code { color: var(--ink); white-space: nowrap; }
 .account-action { flex: none; }
 #accounts p.accounts-wait { margin: 0; }
 
 /* at the window's narrowest the button goes under the step's text */
-@media (width < 34rem) {
+@media (width < 30rem) {
   .accounts-list > li { flex-wrap: wrap; }
   .steps > li:first-child { grid-template-columns: 1.5rem minmax(0, 1fr); }
   .steps > li:first-child .button { grid-column: 2; justify-self: start; }

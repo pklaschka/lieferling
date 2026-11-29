@@ -303,7 +303,7 @@
     <form novalidate>
       <h2 id="token-title"></h2>
       <p id="token-intro"></p>
-      <ol class="steps">
+      <ol class="steps" role="list">
         <li>
           <div class="step-text"><b>Token erstellen</b><span class="step-note"></span></div>
           <button type="button" class="button" data-open-page>Seite öffnen</button>
@@ -323,22 +323,22 @@
     </form>
   </dialog>
 
-  <dialog id="signin-code" aria-labelledby="code-title" aria-describedby="code-intro">
+  <dialog id="signin-code" aria-labelledby="code-title" aria-describedby="code-intro code-error">
     <form method="dialog">
       <h2 id="code-title">Bei GitHub anmelden</h2>
       <p id="code-intro" data-show="waiting">Der Code liegt in der Zwischenablage. Füge ihn im Browser ein und erlaube Lieferling, deine Releases zu lesen.</p>
       <div class="code-box" data-show="waiting">
-        <output class="user-code selectable" aria-label="Code"></output>
-        <button type="button" class="button" data-copy>Kopieren</button>
+        <code class="user-code selectable"></code>
+        <button type="button" class="button" data-copy aria-live="polite">Kopieren</button>
       </div>
       <p class="code-scope" data-show="waiting">GitHub zeigt dabei mehr Rechte an, als Lieferling nutzt: Lieferling liest nur Releases.</p>
       <p class="code-wait" role="status" data-show="starting waiting">
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="code-wait-text"></span>
       </p>
-      <p class="field-error" role="alert" data-show="failed"></p>
+      <p class="field-error" id="code-error" role="alert" data-show="failed"></p>
       <div class="dialog-actions">
-        <button value="cancel" class="button">Abbrechen</button>
+        <button value="cancel" class="button" data-cancel>Abbrechen</button>
         <button type="button" class="button ink" data-open-page data-show="waiting">Browser erneut öffnen</button>
         <button type="button" class="button ink" data-retry data-show="failed">Neuer Code</button>
       </div>
@@ -350,10 +350,10 @@
       <h2 id="accounts-title">Konten auf diesem Mac</h2>
       <p id="accounts-note">Für öffentliche Repositories brauchst du kein Konto.</p>
       <p class="accounts-wait" data-show="loading">Konten werden gelesen …</p>
-      <p class="field-error" role="alert" data-show="failed"></p>
-      <ul class="accounts-list" data-show="ready"></ul>
+      <p class="field-error" role="alert"></p>
+      <ul class="accounts-list" role="list" data-show="ready"></ul>
       <div class="dialog-actions">
-        <button value="done" class="button ink">Fertig</button>
+        <button value="done" class="button ink" autofocus>Fertig</button>
       </div>
     </form>
   </dialog>

@@ -106,7 +106,7 @@ func deviceError(err error) error {
 		return errors.New("Die Anmeldung wurde im Browser abgelehnt.")
 	case errors.Is(err, account.ErrDeviceFlow):
 		_, detail, _ := strings.Cut(err.Error(), ": ")
-		return fmt.Errorf("GitHub hat die Anmeldung abgelehnt. Das liegt an Lieferling, nicht an dir: %s", detail)
+		return fmt.Errorf("GitHub hat die Anmeldung abgelehnt. Das liegt an Lieferling, nicht an dir (GitHub meldet: „%s“).", detail)
 	}
 	return translate(err)
 }
