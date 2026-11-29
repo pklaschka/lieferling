@@ -323,6 +323,51 @@
     </form>
   </dialog>
 
+  <dialog id="signin-code" aria-labelledby="code-title" aria-describedby="code-intro">
+    <form method="dialog">
+      <h2 id="code-title">Bei GitHub anmelden</h2>
+      <p id="code-intro" data-show="waiting">Der Code liegt in der Zwischenablage. Füge ihn im Browser ein und erlaube Lieferling, deine Releases zu lesen.</p>
+      <div class="code-box" data-show="waiting">
+        <output class="user-code selectable" aria-label="Code"></output>
+        <button type="button" class="button" data-copy>Kopieren</button>
+      </div>
+      <p class="code-scope" data-show="waiting">GitHub zeigt dabei mehr Rechte an, als Lieferling nutzt: Lieferling liest nur Releases.</p>
+      <p class="code-wait" role="status" data-show="starting waiting">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="code-wait-text"></span>
+      </p>
+      <p class="field-error" role="alert" data-show="failed"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="button">Abbrechen</button>
+        <button type="button" class="button ink" data-open-page data-show="waiting">Browser erneut öffnen</button>
+        <button type="button" class="button ink" data-retry data-show="failed">Neuer Code</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="accounts" aria-labelledby="accounts-title" aria-describedby="accounts-note">
+    <form method="dialog">
+      <h2 id="accounts-title">Konten auf diesem Mac</h2>
+      <p id="accounts-note">Für öffentliche Repositories brauchst du kein Konto.</p>
+      <p class="accounts-wait" data-show="loading">Konten werden gelesen …</p>
+      <p class="field-error" role="alert" data-show="failed"></p>
+      <ul class="accounts-list" data-show="ready"></ul>
+      <div class="dialog-actions">
+        <button value="done" class="button ink">Fertig</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="account-row">
+    <li>
+      <div class="account-who">
+        <p class="account-head"><span class="account-host"></span> <span class="account-tag"></span></p>
+        <p class="account-detail"></p>
+      </div>
+      <button type="button" class="button account-action"></button>
+    </li>
+  </template>
+
   <template id="manifest-item">
     <li>
       <label class="check"><input type="checkbox" name="repo"> <span class="manifest-repo"></span></label>

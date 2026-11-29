@@ -1,5 +1,6 @@
 import "@fontsource-variable/archivo/wdth.css";
 import {AppService} from "./backend";
+import {setupAccounts} from "./features/accounts";
 import {setupAdd} from "./features/add";
 import {setupAppActions} from "./features/app-actions";
 import {setupCatalog} from "./features/catalog";
@@ -28,6 +29,7 @@ setupDeeplink();
 setupCatalog();
 setupCommandLine();
 setupSignIn();
+setupAccounts();
 
 AppService.ConfigPath().then((p) => ($("#config-path").textContent = p));
 load().then(takeLink);

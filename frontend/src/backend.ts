@@ -7,3 +7,4 @@ export {type Command, CommandState} from "../bindings/github.com/pklaschka/liefe
 export type {Link} from "../bindings/github.com/pklaschka/lieferling/internal/deeplink/models";
 export type {ImportItem, ImportPlan, Status, Version} from "../bindings/github.com/pklaschka/lieferling/internal/store/models";
 export type {Check, Origin, Report, Sender} from "../bindings/github.com/pklaschka/lieferling/internal/verify/models";
+export type {Account} from "../bindings/github.com/pklaschka/lieferling/internal/account/models";

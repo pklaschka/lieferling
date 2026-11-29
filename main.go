@@ -60,12 +60,13 @@ func main() {
 	// build the menu ourselves with a help item that opens the README.
 	// The app menu is the standard one plus the command line item.
 	appMenu := app.NewMenu()
-	var commandItem *application.MenuItem
+	var commandItem, accountsItem *application.MenuItem
 	if runtime.GOOS == "darwin" {
 		m := appMenu.AddSubmenu("Lieferling")
 		m.AddRole(application.About)
 		m.AddSeparator()
 		commandItem = m.Add("Kommandozeilen-Tool installieren …")
+		accountsItem = m.Add("Konten …")
 		// the customs policy for all apps; one app's exception is in its row menu
 		zoll := m.AddSubmenu("Zollkontrolle")
 		current := svc.Policy()
@@ -141,6 +142,12 @@ func main() {
 		commandItem.OnClick(func(*application.Context) {
 			show()
 			app.Event.Emit("command:open")
+		})
+	}
+	if accountsItem != nil {
+		accountsItem.OnClick(func(*application.Context) {
+			show()
+			app.Event.Emit("accounts:open")
 		})
 	}
 

@@ -115,7 +115,18 @@ For GitHub, Lieferling needs a token with read access to the repository's conten
 
 3. the GitHub CLI's login (`gh auth login`).
 
-A token stored in Lieferling wins over the GitHub CLI's, so signing in with another account changes something.
+A token stored in Lieferling wins over the GitHub CLI's, so signing in with another account changes something. »Lieferling → Konten …« lists the servers this Mac is signed in to, where each token comes from, and signs out (only what Lieferling stored; the GitHub CLI signs out with `gh auth logout`).
+
+On the command line:
+
+```sh
+lieferling login                         # GitHub
+lieferling login codeberg.org --repo codeberg.org/me/app
+echo "$TOKEN" | lieferling login git.example.com
+lieferling logout codeberg.org
+```
+
+`login` reads the token from the terminal without echo, or the first line of stdin, never from an argument. Once Lieferling has a registered GitHub app, `lieferling login` shows a code to confirm in the browser instead; `--token` asks for a token anyway.
 
 On a Forgejo or Gitea server (Codeberg too) Lieferling needs a token with read access to repositories, from:
 
