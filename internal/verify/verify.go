@@ -169,9 +169,12 @@ type Report struct {
 	Origin *Origin `json:"origin,omitempty"`
 	// Quarantine is what the installer did with the quarantine flag:
 	// "cleared", "left" or "marked"; "" when nothing was installed.
-	Quarantine string    `json:"quarantine,omitempty"`
-	CheckedAt  time.Time `json:"checkedAt"`
-	Summary    string    `json:"summary"` // the collapsed line, filled by Localize, never stored
+	Quarantine string `json:"quarantine,omitempty"`
+	// Chosen is set when the user picked this version instead of the newest
+	// of the channel (»Andere Version installieren«, install repo@version).
+	Chosen    bool      `json:"chosen,omitempty"`
+	CheckedAt time.Time `json:"checkedAt"`
+	Summary   string    `json:"summary"` // the collapsed line, filled by Localize, never stored
 }
 
 // Failed reports whether any check failed.

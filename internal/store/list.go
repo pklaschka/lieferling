@@ -37,7 +37,8 @@ type Status struct {
 	// Self marks the copy of Lieferling that is running; the app sets it.
 	Self bool `json:"self"`
 	// Customs is the customs note to show: the report of a held package of
-	// the newest version, else the report of the installed copy, else nil.
+	// the newest version or of a version the user chose, else the report of
+	// the installed copy, else nil.
 	Customs *verify.Report `json:"customs"`
 	// Policy is the app's own customs exception: "", "standard", "strict"
 	// or "off".

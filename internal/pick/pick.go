@@ -32,6 +32,22 @@ func Release(releases []forge.Release, channel string) (forge.Release, bool) {
 	return forge.Release{}, false
 }
 
+// ByVersion returns the release with the given version or tag, whatever its
+// channel: "1.4.0", "v1.4.0" and the exact tag all find tag v1.4.0. Drafts
+// are never picked.
+func ByVersion(releases []forge.Release, version string) (forge.Release, bool) {
+	want := Version(strings.TrimSpace(version))
+	if want == "" {
+		return forge.Release{}, false
+	}
+	for _, r := range releases {
+		if !r.Draft && (r.TagName == version || Version(r.TagName) == want) {
+			return r, true
+		}
+	}
+	return forge.Release{}, false
+}
+
 // Version turns a tag into a version: "v1.2.3" and "1.2.3" both give "1.2.3".
 func Version(tag string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(tag, "v"), "V")

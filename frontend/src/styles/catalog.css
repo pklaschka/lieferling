@@ -31,6 +31,7 @@
 .manifest li:last-child { border-block-end: 0; }
 .manifest .check { color: var(--ink); min-inline-size: 0; }
 .manifest-repo { overflow: hidden; text-overflow: ellipsis; }
+.manifest-detail:empty { display: none; }
 .manifest-note { margin-inline-start: auto; color: var(--ink-2); font-size: var(--step--1); }
 .manifest [data-state="known"] .check { color: var(--ink-2); }
 .manifest [data-state="invalid"] .check { color: var(--ink-2); }

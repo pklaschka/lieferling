@@ -97,3 +97,30 @@ func TestNewer(t *testing.T) {
 		}
 	}
 }
+
+func TestByVersion(t *testing.T) {
+	releases := []forge.Release{
+		{TagName: "v2.0.0", Draft: true},
+		{TagName: "v1.6.2"},
+		{TagName: "v1.4.0-rc.2", Prerelease: true},
+		{TagName: "release-1.3"},
+	}
+	cases := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"1.6.2", "v1.6.2", true},
+		{"v1.6.2", "v1.6.2", true},
+		{"1.4.0-rc.2", "v1.4.0-rc.2", true}, // pre-releases whatever the channel
+		{"release-1.3", "release-1.3", true},
+		{"2.0.0", "", false}, // a draft
+		{"1.5.0", "", false},
+		{"", "", false},
+	}
+	for _, c := range cases {
+		r, ok := ByVersion(releases, c.in)
+		if ok != c.ok || r.TagName != c.want {
+			t.Errorf("ByVersion(%q) = %q, %v; want %q, %v", c.in, r.TagName, ok, c.want, c.ok)
+		}
+	}
+}

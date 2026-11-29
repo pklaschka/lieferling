@@ -21,6 +21,8 @@ func translate(err error) error {
 		"no release in the prerelease channel":                                          "hat noch kein Release",
 		"the app is not installed on this computer":                                     "Die App ist auf diesem Mac nicht installiert.",
 		"Lieferling cannot remove itself while it runs: quit it and move it to the Bin": "Lieferling kann sich nicht selbst löschen, solange es läuft. Beende es und zieh es in den Papierkorb.",
+		"has no release":                        "hat kein Release",
+		"(only the newest 30 can be installed)": "(wählbar sind die neuesten 30)",
 		// catalogs
 		"the catalog lists no repositories":                                          "Im Katalog steht kein Repository.",
 		`not a catalog: there is no "apps" list`:                                     "Das ist kein Katalog: Die Liste „apps“ fehlt.",

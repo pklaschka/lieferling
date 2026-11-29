@@ -93,8 +93,8 @@ var isTerminal = func() bool {
 
 // install installs or updates one app, showing the download's progress and
 // the customs report. When only the sender changed it asks on a terminal, or
-// accepts at once with acceptSender. acc.Digest stays accepted for the second
-// call.
+// accepts at once with acceptSender. acc.Digest and acc.Version stay for the
+// second call.
 func install(ctx context.Context, s *store.Store, repo string, acc store.Accept, acceptSender bool, out io.Writer) error {
 	st, err := withProgress(out, repo, func(p store.Progress) (store.Status, error) { return s.InstallAccepting(ctx, repo, acc, p) })
 	printCustoms(out, st.Customs)
@@ -113,7 +113,7 @@ func install(ctx context.Context, s *store.Store, repo string, acc store.Accept,
 		if st.Customs != nil && st.Customs.After != nil {
 			fmt.Fprintf(out, "Accepting the new sender %s.\n", st.Customs.After)
 		}
-		again := store.Accept{Sender: true, Digest: acc.Digest}
+		again := store.Accept{Sender: true, Digest: acc.Digest, Version: acc.Version}
 		st, err = withProgress(out, repo, func(p store.Progress) (store.Status, error) { return s.InstallAccepting(ctx, repo, again, p) })
 		printCustoms(out, st.Customs)
 	}

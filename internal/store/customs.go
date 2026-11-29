@@ -208,7 +208,7 @@ func onlySyncedMismatch(rep verify.Report) bool {
 // newest version, else the report of the installed copy (marked disputed when
 // the computers now disagree about its package), else nil.
 func customs(a config.App, st state.State, out Status) *verify.Report {
-	if held, ok := st.HeldFor(a.Repo); ok && out.Latest != "" && held.Version == out.Latest {
+	if held, ok := st.HeldFor(a.Repo); ok && (held.Chosen || out.Latest != "" && held.Version == out.Latest) {
 		verify.Localize(&held, verify.English)
 		return &held
 	}
