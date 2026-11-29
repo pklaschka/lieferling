@@ -12,13 +12,14 @@
 //	lieferling remove <repo> [--uninstall]  take it off the list (and off this computer)
 //	lieferling export [<file>]              write the list as a catalog (to stdout without a file)
 //	lieferling import <file|url|-> [--dry-run]  add the apps of a catalog to the list
+//	lieferling login [<host>] [--repo <repo>] [--token]  sign this computer in (GitHub without a host)
+//	lieferling logout [<host>]              remove the token Lieferling stored
 //	lieferling paths                        where the shared and the local files are
 //
 // <repo> is owner/name for GitHub, host/owner/name for a Forgejo or Gitea
 // server (codeberg.org/owner/name), or the repository's URL. Private
-// repositories need a token: on GitHub GH_TOKEN, a GitHub CLI login (gh auth
-// login) or the Keychain item "Lieferling GitHub"; on other servers
-// LIEFERLING_TOKEN_<HOST> or the Keychain item "Lieferling <host>".
+// repositories need a token: lieferling login stores one in the Keychain;
+// GH_TOKEN, LIEFERLING_TOKEN_<HOST> and a GitHub CLI login work too.
 //
 // Every package goes through a customs check before it is installed (see
 // package verify). A package that fails is not installed, and the command
@@ -67,7 +68,7 @@ func exitCode(err error) int {
 var errUsage = errors.New("usage")
 
 func usage() error {
-	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | paths", errUsage)
+	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | login [<host>] [--repo <repo>] [--token] | logout [<host>] | paths", errUsage)
 }
 
 func run(ctx context.Context, s *store.Store, args []string, out io.Writer) error {
@@ -85,6 +86,8 @@ func run(ctx context.Context, s *store.Store, args []string, out io.Writer) erro
 	strict := fs.Bool("strict", false, "verify by the strict policy")
 	asJSON := fs.Bool("json", false, "print the customs report as JSON")
 	workflow := fs.String("workflow", "", "the workflow that must have built the app (release.yml), or none")
+	repoFlag := fs.String("repo", "", "check the token against this repository's releases")
+	withToken := fs.Bool("token", false, "sign in with a pasted token")
 	if err := fs.Parse(reorder(rest)); err != nil {
 		return fmt.Errorf("%w: %v", errUsage, err)
 	}
@@ -96,7 +99,7 @@ func run(ctx context.Context, s *store.Store, args []string, out io.Writer) erro
 	}
 	acc := store.Accept{Digest: strings.ToLower(*acceptDigest)}
 	// flags that only one command reads are an error elsewhere, not ignored
-	only := map[string][]string{"accept-digest": {"install", "update", "upgrade"}, "workflow": {"policy"}, "strict": {"verify"}, "json": {"verify"}}
+	only := map[string][]string{"accept-digest": {"install", "update", "upgrade"}, "workflow": {"policy"}, "strict": {"verify"}, "json": {"verify"}, "repo": {"login"}, "token": {"login"}}
 	var misplaced error
 	fs.Visit(func(f *flag.Flag) {
 		if cmds, ok := only[f.Name]; ok && !slices.Contains(cmds, cmd) {
@@ -192,6 +195,19 @@ func run(ctx context.Context, s *store.Store, args []string, out io.Writer) erro
 		}
 		return importCatalog(ctx, s, pos[0], *dryRun, out)
 
+	case "login", "logout":
+		if len(pos) > 1 {
+			return usage()
+		}
+		host := ""
+		if len(pos) == 1 {
+			host = pos[0]
+		}
+		if cmd == "logout" {
+			return logout(ctx, s, host, out)
+		}
+		return login(ctx, s, host, *repoFlag, *withToken, out)
+
 	case "paths":
 		fmt.Fprintf(out, "shared (synced): %s\nthis computer:   %s\n", s.ConfigPath, s.StatePath)
 		return nil
@@ -213,7 +229,7 @@ func channel(prerelease bool) string {
 var digestFlag = regexp.MustCompile(`^(?i)sha256:[0-9a-f]{64}$`)
 
 // valueFlags take a value as the next argument ("--workflow release.yml").
-var valueFlags = map[string]bool{"workflow": true, "accept-digest": true}
+var valueFlags = map[string]bool{"workflow": true, "accept-digest": true, "repo": true}
 
 // reorder moves flags before the positional arguments, so that
 // "lieferling add owner/name --prerelease" works as well. A flag in
@@ -260,18 +276,25 @@ lieferling manages apps installed from GitHub, Forgejo and Gitea releases.
   lieferling export [<file>]              write the list as a catalog (to stdout without a file)
   lieferling import <file|url|-> [--dry-run]
                                           add the apps of a catalog to the list
+  lieferling login [<host>] [--repo <repo>] [--token]
+                                          sign this computer in to GitHub (without a
+                                          host) or a Forgejo or Gitea server; --repo
+                                          checks the token against that repository
+  lieferling logout [<host>]              remove the token Lieferling stored
   lieferling paths                        where the shared and the local files are
 
 <repo> is owner/name for GitHub, host/owner/name for a Forgejo or Gitea server
 (such as codeberg.org/owner/name), or the repository's URL.
 
-Private repositories need a token with read access:
-  GitHub          GH_TOKEN, a GitHub CLI login (gh auth login), or on macOS the
-                  Keychain item "Lieferling GitHub"
-                  (security add-generic-password -s "Lieferling GitHub" -a github -w)
-  Forgejo, Gitea  LIEFERLING_TOKEN_<HOST> (LIEFERLING_TOKEN_CODEBERG_ORG), or on
-                  macOS the Keychain item "Lieferling <host>"
-                  (security add-generic-password -s "Lieferling codeberg.org" -a token -w)
+Private repositories need an account: lieferling login asks for a token (or,
+on GitHub, a code to confirm in the browser), checks it and keeps it in the
+Keychain of this Mac. A token is read from the terminal or the first line of
+stdin (echo "$TOKEN" | lieferling login codeberg.org), never from an argument.
+Lieferling looks for tokens in this order:
+  GitHub          GH_TOKEN or GITHUB_TOKEN, the Keychain item "Lieferling GitHub",
+                  a GitHub CLI login (gh auth login)
+  Forgejo, Gitea  LIEFERLING_TOKEN_<HOST> (LIEFERLING_TOKEN_CODEBERG_ORG), the
+                  Keychain item "Lieferling <host>"
 
 A catalog is a JSON file with a list of repositories (what export writes), a
 JSON array, or plain text with one repository per line. import takes a file, an

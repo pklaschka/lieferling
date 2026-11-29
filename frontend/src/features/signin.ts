@@ -1,4 +1,4 @@
-import {AppService, type Status} from "../backend";
+import {AppService, Clipboard, Events, type Status} from "../backend";
 import {ask, setDialogState} from "../lib/dialog";
 import {$} from "../lib/dom";
 import {errorText} from "../lib/text";
@@ -26,6 +26,14 @@ const tokenError = $<HTMLParagraphElement>("#token-error");
 const tokenSubmit = $<HTMLButtonElement>('button[type="submit"]', tokenDialog);
 const openPage = $<HTMLButtonElement>("[data-open-page]", tokenDialog);
 const addSignIn = $<HTMLButtonElement>("#add-signin");
+const codeDialog = $<HTMLDialogElement>("#signin-code");
+const codeError = $<HTMLParagraphElement>(".field-error", codeDialog);
+const codeWait = $<HTMLSpanElement>(".code-wait-text", codeDialog);
+const copyButton = $<HTMLButtonElement>("[data-copy]", codeDialog);
+
+// how each server signs in, from Accounts(): "device" or "token"; a server
+// not listed signs in by token
+const methods = new Map<string, string>();
 
 // repositories whose install failed for lack of an account: signing in
 // from their row installs them
@@ -33,7 +41,19 @@ const wanted = new Set<string>();
 let addAsk = 0;
 let current: {host: string; repo: string; pending?: Promise<unknown> & {cancel?: () => void}} | undefined;
 
+async function readMethods() {
+  try {
+    for (const a of (await AppService.Accounts()) ?? []) methods.set(a.host, a.method);
+  } catch {
+    // signing in by token works everywhere
+  }
+}
+
 export function setupSignIn() {
+  readMethods();
+  Events.On("accounts:changed", readMethods);
+  setupCodeDialog();
+
   // replaces the plain problem line row.ts registers
   rowSection("problem", {
     setup(el, row) {
@@ -152,6 +172,16 @@ function sentence(app: Status, where: "row" | "add"): {text: string; button?: st
 // is stored. One at a time: a second call ends the first with false.
 export async function signIn(req: SignInRequest): Promise<boolean> {
   const github = req.host === "github.com";
+  const ok = methods.get(req.host) === "device" ? await signInWithCode(req) : await signInWithToken(req);
+  if (!ok) return false;
+  note(github ? "Bei GitHub angemeldet" : `Bei ${req.host} angemeldet`);
+  if (req.repo) wanted.delete(req.repo);
+  req.resume?.();
+  return true;
+}
+
+async function signInWithToken(req: SignInRequest): Promise<boolean> {
+  const github = req.host === "github.com";
   current?.pending?.cancel?.();
   current = {host: req.host, repo: req.repo ?? ""};
   $("#token-title", tokenDialog).textContent = github ? "Bei GitHub anmelden" : `Bei ${req.host} anmelden`;
@@ -165,11 +195,103 @@ export async function signIn(req: SignInRequest): Promise<boolean> {
   idle();
   const answer = ask(tokenDialog);
   openPage.focus();
-  if (await answer !== "ok") return false;
-  note(github ? "Bei GitHub angemeldet" : `Bei ${req.host} angemeldet`);
-  if (req.repo) wanted.delete(req.repo);
-  req.resume?.();
-  return true;
+  return await answer === "ok";
+}
+
+// ---- GitHub: a code confirmed in the browser -----------------------------
+
+let codeRun: {req: SignInRequest; code: string; wait?: Promise<unknown> & {cancel?: () => void}} | undefined;
+
+function setupCodeDialog() {
+  copyButton.addEventListener("click", async () => {
+    if (!codeRun) return;
+    try {
+      await Clipboard.SetText(codeRun.code);
+      copyButton.textContent = "Kopiert";
+      setTimeout(() => (copyButton.textContent = "Kopieren"), 1800);
+    } catch {
+      // the code is on screen
+    }
+  });
+  $("[data-open-page]", codeDialog).addEventListener("click", () => {
+    if (codeRun) AppService.OpenLoginPage(codeRun.req.host).catch(() => {});
+  });
+  $("[data-retry]", codeDialog).addEventListener("click", () => codeRun && startCode(codeRun.req));
+  codeDialog.addEventListener("close", () => {
+    if (codeDialog.open) return; // the late close of a run that was replaced
+    codeRun?.wait?.cancel?.();
+    codeRun = undefined;
+  });
+}
+
+async function signInWithCode(req: SignInRequest): Promise<boolean> {
+  const answer = ask(codeDialog);
+  startCode(req);
+  return await answer === "ok";
+}
+
+async function startCode(req: SignInRequest) {
+  codeRun?.wait?.cancel?.();
+  const run: NonNullable<typeof codeRun> = {req, code: ""};
+  codeRun = run;
+  setDialogState(codeDialog, "starting");
+  $("[data-cancel]", codeDialog).textContent = "Abbrechen";
+  codeWait.textContent = "Code wird angefordert …";
+  let code;
+  try {
+    code = await AppService.StartLogin(req.host);
+  } catch (err) {
+    if (codeRun !== run) return;
+    codeFailed(errorText(err));
+    return;
+  }
+  if (codeRun !== run) return;
+  run.code = code.userCode;
+  $(".user-code", codeDialog).textContent = code.userCode;
+  // the clipboard first, so the code is there when the browser comes up
+  const intro = $("#code-intro", codeDialog);
+  try {
+    await Clipboard.SetText(code.userCode);
+    intro.textContent = "Der Code liegt in der Zwischenablage. Füge ihn im Browser ein und erlaube Lieferling, deine Releases zu lesen.";
+  } catch {
+    intro.textContent = "Gib diesen Code im Browser ein und erlaube Lieferling, deine Releases zu lesen.";
+  }
+  setDialogState(codeDialog, "waiting");
+  codeWait.textContent = "Wartet auf deine Bestätigung im Browser …";
+  $<HTMLButtonElement>("[data-open-page]", codeDialog).focus();
+  AppService.OpenLoginPage(req.host).catch(() => {});
+  const wait = AppService.AwaitLogin(req.host, req.repo ?? "");
+  run.wait = wait;
+  try {
+    const account = await wait;
+    if (codeRun !== run || !codeDialog.open) return;
+    if (!account?.host) {
+      codeFailed("Die Anmeldung wurde abgebrochen.");
+      return;
+    }
+    codeDialog.close("ok");
+  } catch (err) {
+    if (codeRun !== run) return;
+    codeFailed(errorText(err));
+  }
+}
+
+// codeFailed shows why; a new code helps unless GitHub refuses the app
+// itself, which only a new Lieferling can fix.
+function codeFailed(message: string) {
+  setDialogState(codeDialog, "failed");
+  codeError.textContent = message;
+  const retry = $<HTMLButtonElement>("[data-retry]", codeDialog);
+  const cancel = $<HTMLButtonElement>("[data-cancel]", codeDialog);
+  const hopeless = message.startsWith("GitHub hat die Anmeldung abgelehnt");
+  retry.hidden = hopeless;
+  cancel.textContent = hopeless ? "Schließen" : "Abbrechen";
+  (hopeless ? cancel : retry).focus();
+}
+
+// signingIn reports whether a sign-in dialog is open.
+export function signingIn(): boolean {
+  return tokenDialog.open || codeDialog.open;
 }
 
 function idle() {

@@ -11,7 +11,7 @@
 .add-signin { flex: none; }
 
 /* the sign-in dialogs are wider than a question */
-#signin-token { inline-size: min(30rem, calc(100vw - 2rem)); }
+#signin-token, #signin-code, #accounts { inline-size: min(30rem, calc(100vw - 2rem)); }
 
 /* two numbered steps in one box, a cut line between them */
 .steps {
@@ -53,8 +53,82 @@
 #signin-token .field-error { margin-block-end: 0.75rem; }
 #signin-token p.token-keep { margin: 0; font-size: var(--step--1); }
 
+/* the code to type in the browser, set like a tracking number on a slip */
+.code-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  background: var(--well);
+}
+.user-code {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+#signin-code p.code-scope { margin: 0 0 0.75rem; font-size: var(--step--1); }
+#signin-code p.code-wait { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: var(--step--1); }
+#signin-code .field-error { margin: 0; }
+
+/* three dots that take turns, standing still for those who ask for less motion */
+.dots { display: inline-flex; gap: 3px; }
+.dots i { inline-size: 5px; aspect-ratio: 1; border-radius: 50%; background: var(--ink-2); opacity: 0.35; animation: dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dots i { animation: none; }
+  .dots i:first-child { opacity: 1; }
+}
+
+/* the overview: one row per server, cut lines between them */
+.accounts-list {
+  margin: 0;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cut);
+  border-radius: var(--radius);
+  background: var(--well);
+  list-style: none;
+}
+.accounts-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.8rem;
+}
+.accounts-list > li + li { border-block-start: 1px dashed var(--cut); }
+.account-who { flex: 1; min-inline-size: 0; }
+#accounts p.account-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0 0 0.15rem; color: var(--ink); }
+.account-host { font-family: var(--mono); font-weight: 600; overflow-wrap: anywhere; }
+.account-tag {
+  padding: 0 0.35rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--display);
+  font-size: 0.6875rem;
+  font-stretch: 75%;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.accounts-list [data-state="signedIn"] .account-tag { color: var(--delivered); }
+.accounts-list [data-state="none"] .account-tag,
+.accounts-list [data-state="expired"] .account-tag { color: var(--express); }
+#accounts p.account-detail { margin: 0; font-size: var(--step--1); }
+.account-detail code { color: var(--ink); white-space: nowrap; }
+.account-action { flex: none; }
+#accounts p.accounts-wait { margin: 0; }
+
 /* at the window's narrowest the button goes under the step's text */
 @media (width < 30rem) {
+  .accounts-list > li { flex-wrap: wrap; }
   .steps > li:first-child { grid-template-columns: 1.5rem minmax(0, 1fr); }
   .steps > li:first-child .button { grid-column: 2; justify-self: start; }
 }

@@ -235,6 +235,10 @@ func (s *Store) resetAccess(host string) {
 	s.forgetNoAccess(host)
 }
 
+// AccountClient is the client that checks tokens and runs GitHub's device
+// flow.
+func (s *Store) AccountClient() *account.Client { return s.accounts() }
+
 func (s *Store) accounts() *account.Client {
 	if s.Account != nil {
 		return s.Account
