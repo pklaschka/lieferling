@@ -28,6 +28,7 @@ Add a repository once, then install, update and remove its app with one click or
 - **Command line:** `lieferling` does the same from the terminal.
 - **Synced across your Macs:** the list lives in iCloud Drive (`Lieferling/config.json`), so every Mac on the same iCloud account sees it. What is installed stays per Mac.
 - **GitHub, Forgejo and Gitea:** `owner/name` is a GitHub repository; `codeberg.org/owner/name` (or any Forgejo or Gitea server, also with a port) works the same way.
+- **Any version:** »Andere Version installieren …« in an app's menu lists its releases, pre-releases included, and installs the one you pick. Back on an older version, the newest one shows up as an update again.
 - **Keeps itself current:** put `pklaschka/lieferling` on its own list.
 
 macOS only for now. Windows and Linux are prepared (see `internal/install`) but not built.
@@ -128,6 +129,7 @@ Build attestations of a private repository need a token that may read them: a cl
 lieferling list                         apps on the list, installed and newest version
 lieferling add <repo> [--prerelease]    put a repository on the list
 lieferling install <repo>               install (adds it to the list if needed)
+lieferling install <repo>@<version>     install that version instead, also an older one
 lieferling update [<repo>...]           update the given apps, or every app with an update
 lieferling verify <repo> [--strict]     check the newest package at customs, install nothing
 lieferling policy [<repo>] [standard|strict|off|default] [--workflow <file>]
@@ -149,7 +151,7 @@ Without the app, download `lieferling-cli-<version>-darwin-<arch>.tar.gz` from t
 
 ## How it picks what to install
 
-- **Release:** the newest non-draft release; on the `stable` channel release candidates ("pre-releases") are skipped.
+- **Release:** the newest non-draft release; on the `stable` channel release candidates ("pre-releases") are skipped. »Andere Version installieren …« and `install <repo>@<version>` take the release you name instead, from the newest 30. Data that a newer version has converted may not open in an older one; Lieferling cannot undo that.
 - **File:** the release asset that fits this Mac. A `.dmg` beats a `.zip`; a file naming this processor (`arm64`, `x64`, …) beats a `universal` one, which beats one naming no processor. On Apple Silicon an Intel-only build is the last resort (it runs through Rosetta). Files naming another system are never picked, and a bare `.zip` only when it names macOS.
 - **Customs:** before anything is replaced, Lieferling checks the package. See [Customs check](#customs-check).
 - **Install:** like the original script. Quit the running app (it may ask about unsaved work), replace the copy in `/Applications` and clear the quarantine flag so macOS opens an unsigned app. A signed and notarized app keeps its attributes. When `/Applications` is not writable, Lieferling asks for an administrator password.

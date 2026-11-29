@@ -3,7 +3,7 @@
 //
 //	lieferling list                         apps on the list, installed and newest version
 //	lieferling add <repo> [--prerelease]    put a repository on the list
-//	lieferling install <repo> [--accept-sender] [--accept-digest sha256:…]  install (adds it to the list if needed)
+//	lieferling install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…]  install the newest or the given version (adds it to the list if needed)
 //	lieferling update [<repo>...] [--accept-sender] [--accept-digest sha256:…]  update the given apps, or every app with an update
 //	lieferling verify <repo> [--strict] [--json]  check the newest package at customs, install nothing
 //	lieferling policy [<repo>] [standard|strict|off|default] [--workflow <file>|none]  show or set the customs policy
@@ -67,7 +67,7 @@ func exitCode(err error) int {
 var errUsage = errors.New("usage")
 
 func usage() error {
-	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo> [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | paths", errUsage)
+	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | paths", errUsage)
 }
 
 func run(ctx context.Context, s *store.Store, args []string, out io.Writer) error {
@@ -126,12 +126,14 @@ func run(ctx context.Context, s *store.Store, args []string, out io.Writer) erro
 		if len(pos) != 1 {
 			return usage()
 		}
+		repo, version := store.SplitVersion(pos[0])
 		if *prerelease {
-			if _, err := s.Add(ctx, pos[0], pick.Prerelease); err != nil {
+			if _, err := s.Add(ctx, repo, pick.Prerelease); err != nil {
 				return err
 			}
 		}
-		return install(ctx, s, pos[0], acc, *acceptSender, out)
+		acc.Version = version
+		return install(ctx, s, repo, acc, *acceptSender, out)
 
 	case "update", "upgrade":
 		if acc.Digest != "" && len(pos) != 1 {
@@ -239,8 +241,10 @@ lieferling manages apps installed from GitHub, Forgejo and Gitea releases.
 
   lieferling list                         apps on the list, installed and newest version
   lieferling add <repo> [--prerelease]    put a repository on the list
-  lieferling install <repo> [--accept-sender] [--accept-digest sha256:…]
-                                          install (adds it to the list if needed)
+  lieferling install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…]
+                                          install the newest release of the app's channel,
+                                          or the given version (also an older one or a
+                                          pre-release); adds the app to the list if needed
   lieferling update [<repo>...] [--accept-sender] [--accept-digest sha256:…]
                                           update the given apps, or every app with an update
   lieferling verify <repo> [--strict] [--json]

@@ -40,6 +40,10 @@ type Accept struct {
 	// Digest ("sha256:…") installs this package although the synced list
 	// holds another digest for its version. It overrides digest.synced only.
 	Digest string
+	// Version installs this release (a version or tag) instead of the newest
+	// of the app's channel, also an older one or a pre-release. With Sender
+	// and no Version, the version of the waiting report is installed.
+	Version string
 }
 
 // AcceptSender installs the package whose sender change is waiting for repo.
@@ -67,6 +71,9 @@ func (s *Store) InstallAccepting(ctx context.Context, repo string, a Accept, pro
 			return Status{}, fmt.Errorf("%s has no sender change waiting for confirmation", repo)
 		}
 		acc.sender = &held
+		if a.Version == "" && held.Chosen {
+			a.Version = held.Version // the user accepted that version, not the newest
+		}
 	}
 	app, err := s.appFor(repo)
 	if err != nil {
@@ -76,7 +83,14 @@ func (s *Store) InstallAccepting(ctx context.Context, repo string, a Accept, pro
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	rel, asset, err := s.newest(ctx, app)
+	var rel forge.Release
+	var asset forge.Asset
+	if a.Version != "" {
+		rel, asset, err = s.chosen(ctx, app.Repo, a.Version)
+		acc.chosen = true
+	} else {
+		rel, asset, err = s.newest(ctx, app)
+	}
 	if err != nil {
 		return Status{}, err
 	}
@@ -87,6 +101,7 @@ func (s *Store) InstallAccepting(ctx context.Context, repo string, a Accept, pro
 type accepted struct {
 	sender *verify.Report
 	digest string
+	chosen bool // the user picked the version (Accept.Version)
 }
 
 // appFor is the list's entry for repo, or a new one on the stable channel.
@@ -214,6 +229,7 @@ func (s *Store) clear(ctx context.Context, app *config.App, rel forge.Release, a
 	rep := verify.Report{
 		Version: pick.Version(rel.TagName), Asset: asset.Name, Digest: digest,
 		Policy: verify.Resolve(cfg.Verify, app.Verify), CheckedAt: time.Now(),
+		Chosen: acc.chosen,
 	}
 	if force != "" {
 		rep.Policy = force
