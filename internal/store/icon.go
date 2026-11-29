@@ -29,6 +29,9 @@ type cached struct {
 	Source  string    `json:"source"` // "bundle" or "repo"
 	Stamp   string    `json:"stamp"`  // bundle path and change time, or repo file
 	Checked time.Time `json:"checked"`
+	// NoAccess marks a look that the server refused: the account may read
+	// the releases but not the code. Kept as long as a found icon.
+	NoAccess bool `json:"noAccess,omitempty"`
 }
 
 func cacheDir() string {
@@ -67,7 +70,7 @@ func (s *Store) Icon(ctx context.Context, repo string) (icon.Icon, error) {
 
 	if old.Source == "repo" {
 		fresh := repoIconFresh
-		if len(old.Data) == 0 {
+		if len(old.Data) == 0 && !old.NoAccess {
 			fresh = noIconFresh
 		}
 		if time.Since(old.Checked) < fresh {
@@ -75,6 +78,11 @@ func (s *Store) Icon(ctx context.Context, repo string) (icon.Icon, error) {
 		}
 	}
 	ic, file, err := s.repoIcon(ctx, repo)
+	if a, _ := forge.AccessOf(err); a != "" {
+		// releases only, or no account: no icon, silently
+		s.saveIcon(repo, cached{Source: "repo", Checked: time.Now(), NoAccess: true})
+		return icon.Icon{}, icon.ErrNone
+	}
 	if err != nil && !errors.Is(err, icon.ErrNone) {
 		if len(old.Data) > 0 {
 			return old.Icon, nil // offline: the last one will do
@@ -97,7 +105,7 @@ func (c cached) found() (icon.Icon, error) {
 func (s *Store) repoIcon(ctx context.Context, repo string) (icon.Icon, string, error) {
 	tree, err := s.Forge.Tree(ctx, repo)
 	if err != nil {
-		if errors.Is(err, forge.ErrNotFound) {
+		if a, _ := forge.AccessOf(err); a == "" && errors.Is(err, forge.ErrNotFound) {
 			return icon.Icon{}, "", icon.ErrNone // an empty repository has no tree
 		}
 		return icon.Icon{}, "", err
@@ -116,6 +124,27 @@ func (s *Store) repoIcon(ctx context.Context, repo string) (icon.Icon, string, e
 	}
 	ic, err := icon.Normalize(data, file)
 	return ic, file, err
+}
+
+// forgetNoAccess removes the cached looks that a server on host refused, so
+// a new account gets its icons at the next look.
+func (s *Store) forgetNoAccess(host string) {
+	if s.CacheDir == "" {
+		return
+	}
+	cfg, err := config.Load(s.ConfigPath)
+	if err != nil {
+		return
+	}
+	for _, a := range cfg.Apps {
+		r, err := forge.ParseRepo(a.Repo)
+		if err != nil || !strings.EqualFold(r.WebHost(), host) {
+			continue
+		}
+		if c, err := s.loadIcon(a.Repo); err == nil && c.NoAccess {
+			_ = os.Remove(s.iconFile(a.Repo))
+		}
+	}
 }
 
 func (s *Store) iconFile(repo string) string {

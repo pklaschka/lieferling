@@ -13,7 +13,16 @@ import (
 type GitHub struct {
 	BaseURL string // defaults to https://api.github.com
 	Token   string
-	HTTP    *http.Client
+	// TokenFunc finds the token when Token is empty; nil means none.
+	TokenFunc func() string
+	HTTP      *http.Client
+}
+
+func (c *GitHub) token() string {
+	if c.Token == "" && c.TokenFunc != nil {
+		return c.TokenFunc()
+	}
+	return c.Token
 }
 
 func (c *GitHub) base() string {
@@ -37,14 +46,15 @@ func (c *GitHub) request(ctx context.Context, url, accept string) (*http.Respons
 	}
 	req.Header.Set("Accept", accept)
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
+	token := c.token()
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	resp, err := c.http().Do(req)
 	if err != nil {
 		return nil, err
 	}
-	if err := statusError("GitHub", resp); err != nil {
+	if err := statusError("GitHub", GitHubHost, token != "", resp); err != nil {
 		resp.Body.Close()
 		return nil, err
 	}

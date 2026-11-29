@@ -1,0 +1,55 @@
+/* ---- Accounts: signing in where a private repository fails -------------- */
+
+/* the problem line carries its button at the end, like a label's stamp */
+.problem:has(.problem-action:not([hidden])) { align-items: center; padding-block: 0.4rem; padding-inline-end: 0.4rem; }
+.problem:has(.problem-action:not([hidden])) .icon { margin-block-start: 0; }
+.problem span { flex: 1; min-inline-size: 0; }
+.problem-action { flex: none; margin-inline-start: auto; }
+
+/* under the add strip: the sentence, then its button on the same line */
+.add .field-error:has(+ .add-signin:not([hidden])) { flex: 1 1 calc(100% - 10rem); }
+.add-signin { flex: none; }
+
+/* the sign-in dialogs are wider than a question */
+#signin-token { inline-size: min(34rem, calc(100vw - 2rem)); }
+
+/* two numbered steps in one box, a cut line between them */
+.steps {
+  counter-reset: step;
+  margin: 0 0 0.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cut);
+  border-radius: var(--radius);
+  background: var(--well);
+  list-style: none;
+}
+.steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.75rem;
+}
+.steps > li + li { border-block-start: 1px dashed var(--cut); }
+.steps > li::before {
+  content: counter(step);
+  grid-row: 1;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.step-text { display: grid; gap: 0.1rem; color: var(--ink); }
+.step-text b { font-weight: 500; }
+.step-note { color: var(--ink-2); font-size: var(--step--1); }
+.steps input { grid-column: 2 / -1; font-family: var(--mono); }
+.steps label.step-text { grid-column: 2 / -1; }
+
+#signin-token .field-error { margin-block-end: 0.75rem; }
+#signin-token p.token-keep { margin: 0; font-size: var(--step--1); }
+
+/* at the window's narrowest the button goes under the step's text */
+@media (width < 34rem) {
+  .steps > li:first-child { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .steps > li:first-child .button { grid-column: 2; justify-self: start; }
+}

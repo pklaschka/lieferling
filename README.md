@@ -100,15 +100,22 @@ A link to a file's page on GitHub (`github.com/owner/name/blob/...`) is read thr
 
 ## Private repositories
 
-Public repositories work without signing in. For private ones Lieferling needs a GitHub token with read access to the repository's contents. It looks, in this order, at:
+Public repositories work without signing in. When a private repository fails, its row says which account is missing and offers »Anmelden …«; the same button appears under the add strip. The dialog opens the server's token page, checks the pasted token against the repository's **releases** and only then keeps it in the Keychain of this Mac. Afterwards the list reloads, and an install or add you had started goes on by itself.
+
+Lieferling only ever reads releases. On Forgejo an account can be given access to a repository's releases without its code; that is enough, so an app that is not open source can be handed to a small circle: give their accounts read access to the releases, send them a `lieferling://` link, they sign in and install.
+
+For GitHub, Lieferling needs a token with read access to the repository's contents. It looks, in this order, at:
 
 1. `GH_TOKEN` or `GITHUB_TOKEN`,
-2. the GitHub CLI's login (`gh auth login`),
-3. the Keychain item "Lieferling GitHub":
+2. the Keychain item "Lieferling GitHub" (what signing in from the app stores):
 
    ```sh
    security add-generic-password -s "Lieferling GitHub" -a github -w
    ```
+
+3. the GitHub CLI's login (`gh auth login`).
+
+A token stored in Lieferling wins over the GitHub CLI's, so signing in with another account changes something.
 
 On a Forgejo or Gitea server (Codeberg too) Lieferling needs a token with read access to repositories, from:
 

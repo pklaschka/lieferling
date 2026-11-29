@@ -54,6 +54,7 @@
         Hinzufügen
       </button>
       <p id="add-error" class="field-error" role="alert"></p>
+      <button type="button" id="add-signin" class="button add-signin" hidden>Anmelden …</button>
     </form>
 
     <section aria-labelledby="apps-heading">
@@ -121,6 +122,7 @@
       <p class="problem" data-section="problem" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
         <span></span>
+        <button type="button" class="button problem-action" hidden>Anmelden …</button>
       </p>
       <details class="customs" data-section="customs" hidden>
         <summary>
@@ -293,6 +295,30 @@
         <button value="cancel" class="button" data-show="missing other"></button>
         <button value="install" class="button ink" data-show="missing other"></button>
         <button value="cancel" class="button ink" data-show="linked unavailable"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="signin-token" aria-labelledby="token-title" aria-describedby="token-intro">
+    <form novalidate>
+      <h2 id="token-title"></h2>
+      <p id="token-intro"></p>
+      <ol class="steps">
+        <li>
+          <div class="step-text"><b>Token erstellen</b><span class="step-note"></span></div>
+          <button type="button" class="button" data-open-page>Seite öffnen</button>
+        </li>
+        <li>
+          <label for="token-input" class="step-text"><b>Token hier einfügen</b></label>
+          <input id="token-input" name="token" type="password" required autocomplete="off" autocorrect="off"
+                 autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="token-error token-keep">
+        </li>
+      </ol>
+      <p class="field-error" id="token-error" role="alert"></p>
+      <p id="token-keep" class="token-keep">Das Token bleibt im Schlüsselbund dieses Macs und wird nicht synchronisiert.</p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close>Abbrechen</button>
+        <button type="submit" class="button ink">Prüfen und sichern</button>
       </div>
     </form>
   </dialog>
