@@ -34,6 +34,17 @@ type Status struct {
 	Asset               string `json:"asset"` // file that would be installed
 	UpdateAvailable     bool   `json:"updateAvailable"`
 	Error               string `json:"error"`
+	// Access says why the releases could not be read, when an account could
+	// change that: "none", "denied", "expired" or "scope"; "" otherwise.
+	Access string `json:"access"`
+	// Host is the server the repository lives on: github.com, codeberg.org.
+	Host string `json:"host"`
+	// TokenSource is where the token for Host came from when Access is set:
+	// "", "env", "keychain" or "gh"; TokenName names the variable for "env".
+	TokenSource string `json:"tokenSource"`
+	TokenName   string `json:"tokenName"`
+	// err is the error behind Error, for callers that need its kind.
+	err error
 	// Self marks the copy of Lieferling that is running; the app sets it.
 	Self bool `json:"self"`
 	// Customs is the customs note to show: the report of a held package of
@@ -68,6 +79,7 @@ func (s *Store) List(ctx context.Context) ([]Status, error) {
 		}()
 	}
 	wg.Wait()
+	s.noteExpired(out)
 	return out, nil
 }
 
@@ -84,7 +96,7 @@ func (s *Store) statusOf(ctx context.Context, a config.App, st state.State) Stat
 		out.Channel = pick.Stable
 	}
 	if r, err := forge.ParseRepo(a.Repo); err == nil {
-		out.Forge, out.RepoURL = r.Forge(), r.WebURL()
+		out.Forge, out.RepoURL, out.Host = r.Forge(), r.WebURL(), r.WebHost()
 		if out.Name == "" {
 			out.Name = r.Name
 		}
@@ -99,7 +111,14 @@ func (s *Store) statusOf(ctx context.Context, a config.App, st state.State) Stat
 
 	releases, err := s.Forge.Releases(ctx, a.Repo)
 	if err != nil {
-		out.Error = err.Error()
+		out.Error, out.err = err.Error(), err
+		if access, host := forge.AccessOf(err); access != "" {
+			t := s.Forge.Token(host)
+			out.Access, out.TokenSource = string(access), string(t.Source)
+			if t.Source == forge.SourceEnv {
+				out.TokenName = t.Name
+			}
+		}
 		return out
 	}
 	rel, ok := pick.Release(releases, out.Channel)

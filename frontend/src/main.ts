@@ -10,6 +10,7 @@ import {setupInstall} from "./features/install";
 import {load, setupList} from "./features/list";
 import {setupPolicy} from "./features/policy";
 import {setupRemove} from "./features/remove";
+import {setupSignIn} from "./features/signin";
 import {setupVersions} from "./features/versions";
 import {$} from "./lib/dom";
 
@@ -26,6 +27,7 @@ setupVersions();
 setupDeeplink();
 setupCatalog();
 setupCommandLine();
+setupSignIn();
 
 AppService.ConfigPath().then((p) => ($("#config-path").textContent = p));
 load().then(takeLink);

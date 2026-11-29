@@ -23,6 +23,9 @@ func (s *Store) Add(ctx context.Context, repo, channel string) (Status, error) {
 		return Status{}, err
 	}
 	st := s.status(ctx, config.App{Repo: repo, Channel: channel}, state.State{})
+	if st.err != nil {
+		return st, st.err
+	}
 	if st.Error != "" {
 		return st, errors.New(st.Error)
 	}

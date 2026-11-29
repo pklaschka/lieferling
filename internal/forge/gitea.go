@@ -18,8 +18,6 @@ type Gitea struct {
 	HTTP *http.Client
 	// Token returns the token for a host; nil uses TokenFor.
 	Token func(host string) string
-
-	tokens tokenCache
 }
 
 // giteaRelease is a release as Forgejo and Gitea send it: like GitHub's, but
@@ -49,7 +47,7 @@ func (c *Gitea) token(host string) string {
 	if c.Token != nil {
 		return c.Token(host)
 	}
-	return c.tokens.get(host, TokenFor)
+	return TokenFor(host)
 }
 
 func (c *Gitea) get(ctx context.Context, r Repo, rawURL, accept string) (*http.Response, error) {
@@ -76,14 +74,11 @@ func (c *Gitea) Releases(ctx context.Context, r Repo) ([]Release, error) {
 		return nil, fmt.Errorf("%s: %w", r, err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
-		if !c.isForge(ctx, r) {
-			return nil, fmt.Errorf("%s %w", r.Host, ErrNoForge)
-		}
-		return nil, fmt.Errorf("%s: %w", r, ErrNotFound)
+	if resp.StatusCode == http.StatusNotFound && !c.isForge(ctx, r) {
+		return nil, fmt.Errorf("%s %w", r.Host, ErrNoForge)
 	}
-	if err := statusError(r.Host, resp); err != nil {
-		return nil, err
+	if err := statusError(r.Host, r.Host, tokenSent(resp), resp); err != nil {
+		return nil, fmt.Errorf("%s: %w", r, err)
 	}
 	var raw []giteaRelease
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
@@ -95,6 +90,11 @@ func (c *Gitea) Releases(ctx context.Context, r Repo) ([]Release, error) {
 		out[i] = g.release()
 	}
 	return out, nil
+}
+
+// tokenSent reports whether the request of resp carried a token.
+func tokenSent(resp *http.Response) bool {
+	return resp.Request != nil && resp.Request.Header.Get("Authorization") != ""
 }
 
 // release is the release in the shape GitHub sends it.
@@ -119,7 +119,7 @@ func (c *Gitea) getOK(ctx context.Context, r Repo, rawURL string) (*http.Respons
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", r, err)
 	}
-	if err := statusError(r.Host, resp); err != nil {
+	if err := statusError(r.Host, r.Host, tokenSent(resp), resp); err != nil {
 		resp.Body.Close()
 		if errors.Is(err, ErrNotFound) {
 			return nil, fmt.Errorf("%s: %w", r, err)
@@ -191,7 +191,7 @@ func (c *Gitea) Download(ctx context.Context, r Repo, a Asset, w io.Writer, prog
 		return fmt.Errorf("downloading %s: %w", a.Name, err)
 	}
 	defer resp.Body.Close()
-	if err := statusError(r.Host, resp); err != nil {
+	if err := statusError(r.Host, r.Host, tokenSent(resp), resp); err != nil {
 		return fmt.Errorf("downloading %s: %w", a.Name, err)
 	}
 	return copyBody(resp, a, w, progress)

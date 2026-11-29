@@ -41,6 +41,14 @@ export function onInstalled(fn: Listener) {
   listeners.push(fn);
 }
 
+// onInstallFailed runs after an install threw; signing in uses it to offer
+// an account where one is missing.
+const failedListeners: ((repo: string, o: InstallOptions) => void)[] = [];
+
+export function onInstallFailed(fn: (repo: string, o: InstallOptions) => void) {
+  failedListeners.push(fn);
+}
+
 export async function install(repo: string, o: InstallOptions = {}): Promise<Status | undefined> {
   const li = findRow(repo);
   if (!li || busy.has(repo)) return;
@@ -54,6 +62,7 @@ export async function install(repo: string, o: InstallOptions = {}): Promise<Sta
       AppService.Install(repo));
   } catch (err) {
     showRowError(li, errorText(err));
+    for (const fn of failedListeners) fn(repo, o);
   } finally {
     busy.delete(repo);
     setBusy(li, false);

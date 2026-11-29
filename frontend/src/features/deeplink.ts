@@ -3,7 +3,7 @@ import {ask} from "../lib/dialog";
 import {$} from "../lib/dom";
 import {errorText} from "../lib/text";
 import {findApp, getApps, setApps} from "../state";
-import {showAddError} from "./add";
+import {addFailed, showAddError} from "./add";
 import {install} from "./install";
 import {load} from "./list";
 import {findRow, flash, rowAction, showRowError} from "./row";
@@ -52,16 +52,19 @@ export async function takeLink() {
   $('button[value="ok"]', linkDialog).textContent = known ? "Installieren" : "Hinzufügen";
   if (await ask(linkDialog) !== "ok") return;
 
-  const onList = !!findApp(link.repo);
-  const wanted = onList || wantInstall.checked;
-  try {
-    if (!onList) {
-      const added = await AppService.Add(link.repo, prerelease.checked);
-      setApps([...getApps().filter((a) => a.repo !== added!.repo), added!]);
+  const wanted = !!findApp(link.repo) || wantInstall.checked;
+  const go = async () => {
+    try {
+      if (!findApp(link.repo)) {
+        const added = await AppService.Add(link.repo, prerelease.checked);
+        setApps([...getApps().filter((a) => a.repo !== added!.repo), added!]);
+      }
+      const app = findApp(link.repo);
+      if (wanted && app) await install(app.repo);
+    } catch (err) {
+      showAddError(errorText(err));
+      addFailed(link.repo, go); // after signing in, the add and the install run by themselves
     }
-    const app = findApp(link.repo);
-    if (wanted && app) await install(app.repo);
-  } catch (err) {
-    showAddError(errorText(err));
-  }
+  };
+  await go();
 }

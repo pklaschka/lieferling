@@ -21,6 +21,13 @@ func translate(err error) error {
 		"no release in the prerelease channel":                                          "hat noch kein Release",
 		"the app is not installed on this computer":                                     "Die App ist auf diesem Mac nicht installiert.",
 		"Lieferling cannot remove itself while it runs: quit it and move it to the Bin": "Lieferling kann sich nicht selbst löschen, solange es läuft. Beende es und zieh es in den Papierkorb.",
+		// accounts (forge.AccessError)
+		"the account on ": "das Konto bei ",
+		"the token for ":  "das Token für ",
+		"has no access to this repository's releases":                             "hat keinen Zugriff auf die Releases dieses Repositorys",
+		"no longer accepts the token":                                             "nimmt das Token nicht mehr an",
+		"may not read repositories (it needs read:repository)":                    "darf keine Repositories lesen (nötig ist read:repository)",
+		"not found; if the repository is private, Lieferling needs an account on": "Nicht gefunden. Ist das Repository privat, braucht Lieferling ein Konto bei",
 		"has no release":                        "hat kein Release",
 		"(only the newest 30 can be installed)": "(wählbar sind die neuesten 30)",
 		// catalogs

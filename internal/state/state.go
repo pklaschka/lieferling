@@ -33,6 +33,30 @@ type State struct {
 	// installed (verdict held or ask). It is replaced by the next attempt and
 	// removed by a successful install.
 	Held map[string]verify.Report `json:"held,omitempty"`
+	// Accounts is what this computer remembers about the servers it signed
+	// in to, by host ("github.com", "codeberg.org"). Never a token.
+	Accounts map[string]Account `json:"accounts,omitempty"`
+}
+
+// Account is what this computer remembers about a server it signed in to.
+type Account struct {
+	Login      string    `json:"login,omitempty"`
+	SignedInAt time.Time `json:"signedInAt,omitzero"`
+	// InvalidSince is when the server first refused the token.
+	InvalidSince time.Time `json:"invalidSince,omitzero"`
+}
+
+// SetAccount records an account; the zero Account removes the record.
+func (s *State) SetAccount(host string, a Account) {
+	host = strings.ToLower(host)
+	if a == (Account{}) {
+		delete(s.Accounts, host)
+		return
+	}
+	if s.Accounts == nil {
+		s.Accounts = map[string]Account{}
+	}
+	s.Accounts[host] = a
 }
 
 // DefaultPath is LIEFERLING_STATE if set, else Lieferling/state.json in the user's

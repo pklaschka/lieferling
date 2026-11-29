@@ -50,7 +50,7 @@
 .button[aria-busy="true"] .icon { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
 
-input:is([type="text"], [type="url"]) {
+input:is([type="text"], [type="url"], [type="password"]) {
   flex: 1;
   min-inline-size: 0;
   min-block-size: 32px;
@@ -64,9 +64,9 @@ input:is([type="text"], [type="url"]) {
 /* a long hint ends in an ellipsis instead of a cut-off letter */
 input:placeholder-shown { text-overflow: ellipsis; }
 /* focused, the field's own frame thickens to ink: no second box around it */
-input:is([type="text"], [type="url"]):focus-visible { border-color: var(--ink); outline-offset: -1px; }
-input:is([type="text"], [type="url"]):user-invalid,
-input:is([type="text"], [type="url"])[aria-invalid="true"] { border-color: var(--express); outline-color: var(--express); }
+input:is([type="text"], [type="url"], [type="password"]):focus-visible { border-color: var(--ink); outline-offset: -1px; }
+input:is([type="text"], [type="url"], [type="password"]):user-invalid,
+input:is([type="text"], [type="url"], [type="password"])[aria-invalid="true"] { border-color: var(--express); outline-color: var(--express); }
 
 .check { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--ink-2); white-space: nowrap; }
 .check input {

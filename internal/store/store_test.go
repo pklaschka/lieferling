@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -303,7 +304,7 @@ func TestForgejo(t *testing.T) {
 	}
 
 	_, err = s.Add(ctx, host+"/me/missing", "")
-	if err == nil || !strings.Contains(err.Error(), forge.ErrNotFound.Error()) {
+	if a, h := forge.AccessOf(err); a != forge.AccessDenied || h != host || !errors.Is(err, forge.ErrNotFound) {
 		t.Errorf("missing repository: %v", err)
 	}
 }

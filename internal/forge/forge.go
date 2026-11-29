@@ -159,11 +159,39 @@ func (r Repo) Forge() string {
 type Client struct {
 	GitHub *GitHub
 	Gitea  *Gitea
+	// Lookup finds a token; nil uses the package's Lookup.
+	Lookup func(host string) Token
+
+	tokens tokenCache
 }
 
-// New returns a client that finds tokens the usual ways.
+// New returns a client that finds tokens the usual ways, each once, on
+// first use; Forget makes it look again.
 func New() *Client {
-	return &Client{GitHub: &GitHub{Token: GitHubToken()}, Gitea: &Gitea{}}
+	c := &Client{}
+	c.GitHub = &GitHub{TokenFunc: func() string { return c.Token(GitHubHost).Value }}
+	c.Gitea = &Gitea{Token: func(host string) string { return c.Token(host).Value }}
+	return c
+}
+
+// Token is the token for host ("" or "github.com": GitHub), looked up once.
+func (c *Client) Token(host string) Token {
+	if isGitHub(host) {
+		host = GitHubHost
+	}
+	find := c.Lookup
+	if find == nil {
+		find = Lookup
+	}
+	return c.tokens.get(strings.ToLower(host), find)
+}
+
+// Forget drops the token remembered for host; the next request looks again.
+func (c *Client) Forget(host string) {
+	if isGitHub(host) {
+		host = GitHubHost
+	}
+	c.tokens.forget(strings.ToLower(host))
 }
 
 // Releases lists the newest releases of repo (as ParseRepo reads it), newest
@@ -293,19 +321,25 @@ func (p *progressReader) Read(b []byte) (int, error) {
 // tokenCache remembers tokens per host, since asking the Keychain is slow.
 type tokenCache struct {
 	mu     sync.Mutex
-	tokens map[string]string
+	tokens map[string]Token
 }
 
-func (t *tokenCache) get(host string, find func(string) string) string {
+func (t *tokenCache) get(host string, find func(string) Token) Token {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if v, ok := t.tokens[host]; ok {
 		return v
 	}
 	if t.tokens == nil {
-		t.tokens = map[string]string{}
+		t.tokens = map[string]Token{}
 	}
 	v := find(host)
 	t.tokens[host] = v
 	return v
+}
+
+func (t *tokenCache) forget(host string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.tokens, host)
 }

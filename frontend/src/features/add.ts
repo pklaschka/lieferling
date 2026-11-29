@@ -29,6 +29,7 @@ export function setupAdd() {
     } catch (err) {
       showAddError(errorText(err));
       repoInput.setAttribute("aria-invalid", "true");
+      addFailed(repoInput.value, () => addForm.requestSubmit());
     } finally {
       submit.disabled = false;
     }
@@ -45,4 +46,21 @@ export function setupAdd() {
 // showAddError writes under the strip; adding from a link reports there too.
 export function showAddError(message: string) {
   addError.textContent = message;
+  for (const fn of cleared) fn();
+}
+
+// onAddFailed runs after adding a repository failed, with a function that
+// tries again; signing in uses it to offer an account. onAddCleared runs
+// whenever the message under the strip changes.
+type AddFailure = (repo: string, retry: () => void) => void;
+const failed: AddFailure[] = [];
+const cleared: (() => void)[] = [];
+
+export function onAddFailed(fn: AddFailure, clear: () => void) {
+  failed.push(fn);
+  cleared.push(clear);
+}
+
+export function addFailed(repo: string, retry: () => void) {
+  for (const fn of failed) fn(repo.trim(), retry);
 }

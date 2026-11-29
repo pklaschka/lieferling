@@ -89,7 +89,7 @@ func (c *GitHub) fetchBundle(ctx context.Context, u string) ([]byte, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if err := statusError("GitHub", resp); err != nil {
+	if err := statusError("GitHub", GitHubHost, false, resp); err != nil {
 		return nil, err
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBundle+1))

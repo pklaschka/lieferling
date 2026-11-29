@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/pklaschka/lieferling/internal/account"
 	"github.com/pklaschka/lieferling/internal/attest"
 	"github.com/pklaschka/lieferling/internal/config"
 	"github.com/pklaschka/lieferling/internal/forge"
@@ -46,6 +47,12 @@ type Store struct {
 	Attest Attester
 	GOOS   string
 	GOARCH string
+	// Account checks tokens and signs in; nil talks to the real servers.
+	Account *account.Client
+	// SaveToken and ForgetToken keep tokens; nil uses the Keychain
+	// (forge.Store, forge.Forget).
+	SaveToken   func(host, token string) error
+	ForgetToken func(host string) error
 
 	mu sync.Mutex // serializes installs and state writes
 }
