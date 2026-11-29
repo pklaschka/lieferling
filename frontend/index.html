@@ -111,6 +111,7 @@
           <svg class="icon tick" aria-hidden="true"><use href="#i-check"/></svg>
           Vorabversionen verfolgen
         </button>
+        <button type="button" role="menuitem" data-act="versions">Andere Version installieren …</button>
         <button type="button" role="menuitem" data-act="policy">Zollkontrolle …</button>
         <button type="button" role="menuitem" data-act="release">Release öffnen</button>
         <button type="button" role="menuitem" data-act="link">Link für die README kopieren</button>
@@ -251,6 +252,23 @@
     </form>
   </dialog>
 
+  <dialog id="versions" aria-labelledby="versions-title" aria-describedby="versions-note">
+    <form method="dialog">
+      <h2 id="versions-title"></h2>
+      <p id="versions-note">Die gewählte Version ersetzt die installierte. Deine Daten fasst Lieferling nicht an.</p>
+      <p class="versions-wait" data-show="loading">Releases werden geladen …</p>
+      <p class="field-error" role="alert" data-show="failed"></p>
+      <fieldset data-show="ready">
+        <legend class="visually-hidden">Version</legend>
+        <ul class="manifest versions-list"></ul>
+      </fieldset>
+      <div class="dialog-actions">
+        <button value="cancel" class="button">Abbrechen</button>
+        <button value="install" class="button ink" data-show="ready"></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="command" aria-labelledby="command-title" aria-describedby="command-note">
     <form method="dialog">
       <h2 id="command-title"></h2>
@@ -282,6 +300,7 @@
   <template id="manifest-item">
     <li>
       <label class="check"><input type="checkbox" name="repo"> <span class="manifest-repo"></span></label>
+      <span class="manifest-detail"></span>
       <span class="channel-tag" hidden>Vorab</span>
       <span class="manifest-note"></span>
     </li>

@@ -81,6 +81,39 @@ func (s *AppService) Install(ctx context.Context, repo string) (store.Status, er
 	return s.installed(ctx, st, err)
 }
 
+// Versions lists the releases of an app for »Andere Version installieren«,
+// newest first, pre-releases included.
+func (s *AppService) Versions(ctx context.Context, repo string) ([]store.Version, error) {
+	vs, err := s.store.Versions(ctx, repo)
+	if err != nil {
+		return nil, translate(err)
+	}
+	return vs, nil
+}
+
+// InstallVersion installs the given version of an app instead of the newest,
+// also an older one. Lieferling does not install another version of itself.
+func (s *AppService) InstallVersion(ctx context.Context, repo, version string) (store.Status, error) {
+	if s.isSelf(repo) {
+		return store.Status{}, errors.New("Lieferling installiert keine andere Version von sich selbst. Lade sie von der Release-Seite.")
+	}
+	st, err := s.store.InstallAccepting(ctx, repo, store.Accept{Version: version}, s.progress)
+	return s.installed(ctx, st, err)
+}
+
+// isSelf reports whether repo is the running copy of Lieferling, as the last
+// list showed it.
+func (s *AppService) isSelf(repo string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, a := range s.last {
+		if a.Repo == repo {
+			return a.Self
+		}
+	}
+	return false
+}
+
 // AcceptSender installs the package whose changed sender the user just
 // confirmed.
 func (s *AppService) AcceptSender(ctx context.Context, repo string) (store.Status, error) {

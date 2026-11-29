@@ -28,6 +28,7 @@ export function setupInstall() {
 export interface InstallOptions {
   accept?: boolean; // the user accepted a changed sender: call AcceptSender
   quiet?: boolean; // part of "Alle aktualisieren": open no dialog
+  version?: string; // install this release instead of the newest
 }
 
 type Listener = (app: Status, o: InstallOptions) => void;
@@ -48,7 +49,9 @@ export async function install(repo: string, o: InstallOptions = {}): Promise<Sta
   setBusy(li, true);
   let st: Status | undefined;
   try {
-    st = await (o.accept ? AppService.AcceptSender(repo) : AppService.Install(repo));
+    st = await (o.accept ? AppService.AcceptSender(repo) :
+      o.version ? AppService.InstallVersion(repo, o.version) :
+      AppService.Install(repo));
   } catch (err) {
     showRowError(li, errorText(err));
   } finally {

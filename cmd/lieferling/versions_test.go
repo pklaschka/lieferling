@@ -18,7 +18,7 @@ func TestInstallVersion(t *testing.T) {
 	if !strings.Contains(out.String(), "Installed Demo 2.0.0") {
 		t.Errorf("out = %s", out.String())
 	}
-	if err := run(ctx, s, []string{"install", "me/demo@1.0.0"}, &out); err == nil || !strings.Contains(err.Error(), "has no release 1.0.0") {
+	if err := run(ctx, s, []string{"install", "me/demo@1.0.0"}, &out); err == nil || !strings.Contains(err.Error(), "has no version 1.0.0") {
 		t.Errorf("missing version: %v", err)
 	}
 	// the version is not part of the repository on the list

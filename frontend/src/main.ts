@@ -10,6 +10,7 @@ import {setupInstall} from "./features/install";
 import {load, setupList} from "./features/list";
 import {setupPolicy} from "./features/policy";
 import {setupRemove} from "./features/remove";
+import {setupVersions} from "./features/versions";
 import {$} from "./lib/dom";
 
 // Every feature wires itself up here, before the first row is built: rows
@@ -21,6 +22,7 @@ setupPolicy();
 setupAppActions();
 setupAdd();
 setupRemove();
+setupVersions();
 setupDeeplink();
 setupCatalog();
 setupCommandLine();

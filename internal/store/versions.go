@@ -76,7 +76,7 @@ func (s *Store) chosen(ctx context.Context, repo, version string) (forge.Release
 	}
 	rel, ok := pick.ByVersion(releases, version)
 	if !ok {
-		return forge.Release{}, forge.Asset{}, fmt.Errorf("%s has no release %s (only the newest 30 can be installed)", repo, version)
+		return forge.Release{}, forge.Asset{}, fmt.Errorf("%s has no version %s (only the newest 30 can be installed)", repo, version)
 	}
 	asset, ok := pick.Asset(rel.Assets, s.GOOS, s.GOARCH)
 	if !ok {
