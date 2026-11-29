@@ -247,7 +247,15 @@ func (c *updateChecker) check(ctx context.Context, asked bool) {
 	if len(names) > 1 {
 		title = "Updates verfügbar"
 	}
-	c.notify(title, strings.Join(names, ", "))
+	body := strings.Join(names, ", ")
+	if len(keys) == 1 {
+		// one update: the first line of its notes says what it brings
+		repo, _, _ := strings.Cut(keys[0], "@")
+		if t := c.svc.teaser(ctx, repo); t != "" {
+			body += "\n" + t
+		}
+	}
+	c.notify(title, body)
 }
 
 func (c *updateChecker) notify(title, body string) {

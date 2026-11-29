@@ -29,6 +29,7 @@ Add a repository once, then install, update and remove its app with one click or
 - **Synced across your Macs:** the list lives in iCloud Drive (`Lieferling/config.json`), so every Mac on the same iCloud account sees it. What is installed stays per Mac.
 - **GitHub, Forgejo and Gitea:** `owner/name` is a GitHub repository; `codeberg.org/owner/name` (or any Forgejo or Gitea server, also with a port) works the same way.
 - **Any version:** »Andere Version installieren …« in an app's menu lists its releases, pre-releases included, and installs the one you pick. Back on an older version, the newest one shows up as an update again.
+- **Delivery note:** an app with an update shows »Lieferschein · 3 Releases seit 1.4.0« under its label; open it to read the release notes of every release in between, marked »Achtung« where one looks breaking. After the update it reads »Geliefert« with what arrived and which versions this Mac had. Notes are shown as text, lists, code and links to the app's own server; images and HTML are left out.
 - **Keeps itself current:** put `pklaschka/lieferling` on its own list.
 
 macOS only for now. Windows and Linux are prepared (see `internal/install`) but not built.

@@ -2,7 +2,7 @@ import {AppService, type Status, type Version} from "../backend";
 import {ask, setDialogState} from "../lib/dialog";
 import {$} from "../lib/dom";
 import {fillPickList, type PickItem} from "../lib/picklist";
-import {errorText} from "../lib/text";
+import {date, errorText} from "../lib/text";
 import {busy} from "../state";
 import {install} from "./install";
 import {rowAction} from "./row";
@@ -17,14 +17,6 @@ const list = $<HTMLUListElement>(".versions-list", dialog);
 const ok = $<HTMLButtonElement>('button[value="install"]', dialog);
 const cancel = $<HTMLButtonElement>('button[value="cancel"]', dialog);
 const failure = $<HTMLParagraphElement>(".field-error", dialog);
-
-const months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
-
-// date sets a day as the forge's release pages do: »28. Sep. 2026«
-function date(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 export function setupVersions() {
   rowAction("versions", {

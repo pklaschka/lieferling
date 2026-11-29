@@ -12,6 +12,7 @@
   min-block-size: 1.5rem;
   list-style: none;
   color: var(--ink-2);
+  font-size: var(--step--1);
 }
 .customs summary::-webkit-details-marker { display: none; }
 .customs summary:where(:not([aria-disabled="true"])) { cursor: pointer; }

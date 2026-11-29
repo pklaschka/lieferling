@@ -122,6 +122,29 @@
         <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
         <span></span>
       </p>
+      <details class="notes" data-section="notes" hidden>
+        <summary>
+          <span class="notes-label"></span>
+          <span class="notes-summary"></span>
+          <span class="notes-tag" hidden></span>
+          <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="notes-box">
+          <p class="notes-status">
+            <span class="notes-message" aria-live="off"></span>
+            <button type="button" class="text-button notes-retry" hidden>Erneut versuchen</button>
+          </p>
+          <ol class="notes-releases" aria-label="Release-Notizen" hidden></ol>
+          <p class="notes-history" hidden>
+            <span class="notes-label">Sendungsverlauf</span>
+            <span class="notes-stops"></span>
+          </p>
+          <p class="notes-foot" hidden>
+            <span class="notes-source"></span>
+            <a class="notes-link" href=""></a>
+          </p>
+        </div>
+      </details>
       <details class="customs" data-section="customs" hidden>
         <summary>
           <span class="customs-label">Zoll</span>
@@ -137,6 +160,17 @@
           </p>
         </div>
       </details>
+    </li>
+  </template>
+
+  <template id="notes-release">
+    <li>
+      <p class="notes-head">
+        <span class="notes-version"></span>
+        <span class="notes-date"></span>
+        <span class="notes-tag" data-tone="stop" title="Sieht nach einer Änderung aus, die Bestehendes bricht" hidden>Achtung</span>
+      </p>
+      <div class="notes-body"></div>
     </li>
   </template>
 
