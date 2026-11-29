@@ -4,7 +4,7 @@ import {$} from "../lib/dom";
 import {errorText} from "../lib/text";
 import {findApp} from "../state";
 import {onAddFailed, showAddError} from "./add";
-import {install, onInstallFailed} from "./install";
+import {install, onInstalled, onInstallFailed} from "./install";
 import {note} from "./list";
 import {findRow, rowSection, showRowError} from "./row";
 
@@ -30,6 +30,7 @@ const addSignIn = $<HTMLButtonElement>("#add-signin");
 // repositories whose install failed for lack of an account: signing in
 // from their row installs them
 const wanted = new Set<string>();
+let addAsk = 0;
 let current: {host: string; repo: string; pending?: Promise<unknown> & {cancel?: () => void}} | undefined;
 
 export function setupSignIn() {
@@ -62,22 +63,29 @@ export function setupSignIn() {
   });
 
   onAddFailed(async (repo, retry) => {
+    const asked = ++addAsk;
     let st: Status;
     try {
       st = await AppService.AccessFor(repo);
     } catch {
       return;
     }
+    if (asked !== addAsk) return; // the strip moved on meanwhile
     const line = sentence(st, "add");
     if (!st.access || !line.button) return;
     showAddError(line.text);
     addSignIn.textContent = line.button;
     addSignIn.hidden = false;
     addSignIn.onclick = () => signIn({host: st.host, repo: st.repo, resume: retry});
-  }, () => (addSignIn.hidden = true));
+  }, () => {
+    addSignIn.hidden = true;
+    addAsk++;
+  });
+  // an install that ran needs no sign-in to resume it any more
+  onInstalled((app) => wanted.delete(app.repo));
 
   openPage.addEventListener("click", async () => {
-    if (!current) return;
+    if (!current || current.pending) return;
     try {
       await AppService.OpenLoginPage(current.host);
     } catch (err) {
@@ -88,6 +96,7 @@ export function setupSignIn() {
   });
   $("[data-close]", tokenDialog).addEventListener("click", () => tokenDialog.close());
   tokenDialog.addEventListener("close", () => {
+    if (tokenDialog.open) return; // the late close of a run that was replaced
     current?.pending?.cancel?.();
     tokenInput.value = "";
   });
@@ -108,7 +117,10 @@ function showProblem(el: HTMLElement, row: HTMLLIElement, app: Status) {
   showRowError(row, line.text);
   button.hidden = !line.button;
   button.textContent = line.button ?? "";
-  button.setAttribute("aria-label", `${line.button ?? ""} bei ${app.host}`.replace(" … ", " "));
+  button.setAttribute("aria-label", app.access === "none" || line.button === "Anmelden …" ?
+    `Für ${app.name} bei ${app.host} anmelden` :
+    line.button === "Anderes Konto …" ? `Für ${app.name} mit einem anderen Konto bei ${app.host} anmelden` :
+    `Token für ${app.host} erneuern (${app.name})`);
 }
 
 // sentence says what stands in the way and which button helps, if any.
@@ -140,6 +152,7 @@ function sentence(app: Status, where: "row" | "add"): {text: string; button?: st
 // is stored. One at a time: a second call ends the first with false.
 export async function signIn(req: SignInRequest): Promise<boolean> {
   const github = req.host === "github.com";
+  current?.pending?.cancel?.();
   current = {host: req.host, repo: req.repo ?? ""};
   $("#token-title", tokenDialog).textContent = github ? "Bei GitHub anmelden" : `Bei ${req.host} anmelden`;
   $("#token-intro", tokenDialog).textContent = github ?
@@ -172,10 +185,14 @@ function fail(message: string) {
   tokenError.textContent = message;
 }
 
+// While checking, the field is read-only and the buttons only look disabled,
+// so focus stays where it was and the new label is read out.
 function setChecking(on: boolean) {
-  tokenInput.disabled = on;
-  openPage.disabled = on;
-  tokenSubmit.disabled = on;
+  tokenInput.readOnly = on;
+  for (const b of [openPage, tokenSubmit]) {
+    if (on) b.setAttribute("aria-disabled", "true");
+    else b.removeAttribute("aria-disabled");
+  }
   tokenSubmit.textContent = on ? "Wird geprüft …" : "Prüfen und sichern";
   if (on) tokenSubmit.setAttribute("aria-busy", "true");
   else tokenSubmit.removeAttribute("aria-busy");
