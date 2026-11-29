@@ -27,7 +27,9 @@ interface Note {
   mode: Mode;
   from: string;
   to: string;
+  repo: string;
   forge: string;
+  releases: string; // the repository's releases, for when the notes fail
   result?: Notes;
   asked?: number; // the request whose answer counts
 }
@@ -52,7 +54,11 @@ function setup(el: HTMLElement, row: HTMLLIElement) {
     const n = notes.get(details);
     if (details.open && n && !n.result && n.asked === undefined) void load(details);
   });
-  $<HTMLButtonElement>(".notes-retry", details).addEventListener("click", () => void load(details));
+  $<HTMLButtonElement>(".notes-retry", details).addEventListener("click", () => {
+    // the button hides while loading: keep the focus on the note's line
+    $<HTMLElement>("summary", details).focus();
+    void load(details);
+  });
   // links in the notes and the footer open in the browser
   $<HTMLElement>(".notes-box", details).addEventListener("click", async (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
@@ -109,7 +115,7 @@ function fill(el: HTMLElement, app: Status) {
 
   // a refresh with the same range keeps whatever is shown, open or not
   if (notes.get(details)?.key === key) return;
-  notes.set(details, {key, ...m, forge: app.forge});
+  notes.set(details, {key, ...m, repo: app.repo, forge: app.forge, releases: app.repoUrl ? `${app.repoUrl}/releases` : ""});
   show(details, "idle");
   if (details.open) void load(details);
 }
@@ -119,23 +125,25 @@ async function load(details: HTMLDetailsElement) {
   if (!n) return;
   const asked = ++requests;
   n.asked = asked;
-  show(details, "loading");
+  // a quick answer shows no loading line, so the box does not jump
+  const slow = setTimeout(() => n.asked === asked && show(details, "loading"), 150);
   try {
-    const result = await AppService.DeliveryNote(n.key.split("|")[0], n.from, n.to);
+    const result = await AppService.DeliveryNote(n.repo, n.from, n.to);
+    clearTimeout(slow);
     if (notes.get(details) !== n || n.asked !== asked) return; // a newer range or request
     n.result = result;
     const any = (result.releases ?? []).some((r) => r.body?.length);
     if (any) render(details, n, result);
     show(details, any ? "ready" : "empty");
   } catch (err) {
+    clearTimeout(slow);
     if (notes.get(details) !== n || n.asked !== asked) return;
     n.asked = undefined;
-    $(".notes-message", details).textContent = `Die Release-Notizen ließen sich nicht laden. ${errorText(err)}`;
-    show(details, "error");
+    show(details, "error", `Die Release-Notizen ließen sich nicht laden. ${errorText(err)}`);
   }
 }
 
-function show(details: HTMLDetailsElement, state: State) {
+function show(details: HTMLDetailsElement, state: State, error = "") {
   const n = notes.get(details);
   details.dataset.state = state;
   const box = $<HTMLElement>(".notes-box", details);
@@ -149,21 +157,47 @@ function show(details: HTMLDetailsElement, state: State) {
   box.toggleAttribute("aria-busy", state === "loading");
   status.hidden = state !== "loading" && state !== "error";
   $<HTMLButtonElement>(".notes-retry", details).hidden = state !== "error";
+  // only the failure is announced; »loading« would just be noise
+  message.setAttribute("aria-live", state === "error" ? "polite" : "off");
   if (state === "loading") message.textContent = "Die Release-Notizen werden geladen …";
+  if (state === "error") message.textContent = error;
   if (state === "idle") list.replaceChildren();
   list.hidden = state !== "ready";
+  if (state === "ready") scrollable(list);
   history.hidden = state !== "ready" || n?.mode !== "delivered" || !n.result?.history?.length;
 
-  // the footer: with the notes of a pending update, and as the one line of
-  // an empty note (the mockup shows the delivered note without it)
-  foot.hidden = !(state === "empty" || state === "ready" && n?.mode === "pending");
+  // the footer: with the notes of a pending update, as the one line of an
+  // empty note, and as the way out when the notes failed (the mockup shows
+  // the delivered note without it)
   const result = n?.result;
-  if (n && result) {
-    $(".notes-source", details).textContent = state === "empty" ?
-      `Zu ${result.releases?.length === 1 ? "diesem Release" : "diesen Releases"} gibt es keine Notizen.` :
-      `Aus den Release-Notizen von ${result.repo}`;
-    link.href = result.url;
+  foot.hidden = !(state === "empty" || state === "ready" && n?.mode === "pending" || state === "error" && n?.releases);
+  if (n) {
+    $(".notes-source", details).textContent = state === "error" ? "" : state === "empty" ?
+      `Zu ${result?.releases?.length === 1 ? "diesem Release" : "diesen Releases"} gibt es keine Notizen.` :
+      `Aus den Release-Notizen von ${n.repo}`;
+    link.href = result?.url || n.releases;
     link.textContent = `Auf ${n.forge || "der Website"} ansehen`;
+  }
+}
+
+// The list is a tab stop, and holds the wheel, only when it scrolls.
+const watched = new WeakSet<HTMLElement>();
+const resized = new ResizeObserver((entries) => {
+  for (const e of entries) mark(e.target as HTMLElement);
+});
+
+function mark(list: HTMLElement) {
+  const scrolls = list.scrollHeight > list.clientHeight + 1;
+  list.toggleAttribute("data-scrolls", scrolls);
+  if (scrolls) list.tabIndex = 0;
+  else list.removeAttribute("tabindex");
+}
+
+function scrollable(list: HTMLElement) {
+  mark(list);
+  if (!watched.has(list)) {
+    watched.add(list);
+    resized.observe(list);
   }
 }
 
@@ -176,7 +210,7 @@ function render(details: HTMLDetailsElement, n: Note, result: Notes) {
     const body = $<HTMLElement>(".notes-body", li);
     if (r.body?.length) {
       body.append(...r.body.map(build));
-      if (r.cut) body.append(note("… gekürzt, der Rest steht auf der Release-Seite."));
+      if (r.cut) body.append(cutNote(r.url || result.url));
     } else {
       body.append(note("Keine Notizen."));
     }
@@ -187,6 +221,16 @@ function render(details: HTMLDetailsElement, n: Note, result: Notes) {
     const stops = (result.history ?? []).slice(0, 5).map(stop);
     $(".notes-stops", details).replaceChildren(...stops);
   }
+}
+
+// »… gekürzt«, with a link to where the rest is
+function cutNote(url: string): HTMLElement {
+  const p = note("… gekürzt, der Rest steht ");
+  const a = document.createElement("a");
+  a.href = url;
+  a.textContent = "auf der Release-Seite";
+  p.append(a, ".");
+  return p;
 }
 
 function note(text: string): HTMLElement {
@@ -268,7 +312,7 @@ function relativeDay(iso: string): string {
 // »heute um 10:42«, »gestern um 8:05«, »am 3. Okt. um 10:42«
 function when(iso: string): string {
   const d = new Date(iso);
-  const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const time = d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
   const day = relativeDay(iso);
   return `${day === "heute" || day === "gestern" ? day : `am ${day}`} um ${time}`;
 }

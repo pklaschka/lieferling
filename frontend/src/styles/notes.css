@@ -1,10 +1,7 @@
 /* the delivery note under a parcel (features/notes.ts): a printed line
    »LIEFERSCHEIN« or »GELIEFERT«, what it says and a tag, unfolding to a
-   box with the release notes, newest first. It stands right under the
-   parcel and above the customs note: the problem line and the parcel's
-   cells keep order 0, these two come after them in this order. */
-.parcel > .notes { order: 1; }
-.parcel > .customs { order: 2; }
+   box with the release notes, newest first. It stands above the customs
+   note. */
 
 .notes summary {
   display: flex;
@@ -16,6 +13,7 @@
   min-block-size: 1.5rem;
   list-style: none;
   color: var(--ink-2);
+  font-size: var(--step--1);
   cursor: pointer;
 }
 .notes summary::-webkit-details-marker { display: none; }
@@ -49,6 +47,8 @@
 }
 .notes-tag[data-tone="stop"] { color: var(--express); }
 .notes-tag[data-tone="done"] { color: var(--delivered); }
+/* red means action: once delivered, a breaking release is history */
+.notes[data-mode="delivered"] .notes-head .notes-tag { color: var(--ink-2); }
 
 .notes .chevron { color: var(--ink-2); }
 .notes[open] .chevron { rotate: 180deg; }
@@ -63,12 +63,13 @@
   border-radius: var(--radius);
   background: var(--well);
 }
-.notes-box > :not([hidden]) + :not([hidden]) { border-block-start: 1px dashed var(--cut); }
+.notes-box > :not([hidden]) ~ :not([hidden]) { border-block-start: 1px dashed var(--cut); }
 
 .notes-status {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0.4rem 1rem;
   margin: 0;
   padding-block: 0.7rem;
@@ -83,13 +84,17 @@
   margin: 0 -1rem;
   padding: 0 1rem;
   overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
 }
+/* when the notes scroll: a scrollbar that stays, since macOS hides overlay
+   bars and the cut would read as the end */
+.notes-releases[data-scrolls] { overscroll-behavior: contain; }
+.notes-releases[data-scrolls]::-webkit-scrollbar { inline-size: 6px; }
+.notes-releases[data-scrolls]::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--edge); }
 .notes-releases:focus-visible { outline-offset: -2px; }
 .notes-releases > li {
   display: grid;
-  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr);
   gap: 0.75rem;
   padding-block: 0.8rem;
 }
@@ -108,11 +113,11 @@
 .notes-head .notes-tag { margin-block-start: 0.2rem; }
 
 /* right: the notes. Only the elements package notes produces. */
-.notes-body { min-inline-size: 0; overflow-wrap: anywhere; }
+.notes-body { min-inline-size: 0; max-inline-size: 70ch; overflow-wrap: anywhere; }
 .notes-body > :first-child { margin-block-start: 0; }
 .notes-body > :last-child { margin-block-end: 0; }
 .notes-body p { margin-block: 0 0.5rem; }
-.notes-body .notes-h { margin-block: 0.75rem 0.25rem; font-weight: 650; }
+.notes-body .notes-h { margin-block: 0.75rem 0.25rem; font-weight: 750; }
 .notes-body > .notes-h:first-child { margin-block-start: 0; }
 .notes-body ul,
 .notes-body ol { margin-block: 0 0.5rem; padding-inline-start: 1.1rem; }
@@ -121,7 +126,7 @@
 .notes-body li > ol { margin-block: 0.2rem 0; }
 .notes-body ul { list-style-type: square; }
 .notes-body li::marker { color: var(--ink-2); }
-.notes-body strong { font-weight: 650; }
+.notes-body strong { font-weight: 600; }
 .notes-body code { font-family: var(--mono); font-size: 0.92em; }
 .notes-body pre {
   margin-block: 0 0.5rem;
@@ -130,24 +135,25 @@
   border-radius: var(--radius);
   font-family: var(--mono);
   font-size: var(--step--1);
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .notes-body a { color: inherit; text-underline-offset: 0.2em; }
 .notes-body a:hover { text-decoration-thickness: 2px; }
 .notes-none { color: var(--ink-2); }
+.notes-none a { color: var(--ink); text-underline-offset: 0.2em; }
 
 /* »SENDUNGSVERLAUF 1.6.2 seit heute  1.4.0 3. Okt. bis heute« */
 .notes-history {
   display: grid;
-  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr);
   gap: 0.75rem;
   align-items: baseline;
   margin: 0;
   padding-block: 0.8rem;
 }
-.notes-stops { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; color: var(--ink-2); }
-.notes-stop b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+.notes-stops { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.5rem; color: var(--ink-2); font-size: var(--step--1); }
+.notes-stop b { margin-inline-end: 0.3rem; color: var(--ink); font-family: var(--mono); font-size: var(--step-0); font-weight: 600; letter-spacing: 0.02em; }
 
 .notes-foot {
   display: flex;
@@ -160,7 +166,6 @@
   color: var(--ink-2);
   font-size: var(--step--1);
 }
-.notes[data-state="empty"] .notes-foot { font-size: var(--step-0); }
 .notes-link {
   color: var(--ink);
   text-decoration: underline;
@@ -174,3 +179,6 @@
   .notes-head { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
   .notes-head .notes-tag { margin-block-start: 0; }
 }
+
+/* nothing to show until the notes arrive or take long enough to say so */
+.notes[data-state="idle"] .notes-box { display: none; }
