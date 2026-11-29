@@ -15,9 +15,16 @@ import {rowAction} from "./row";
 const dialog = $<HTMLDialogElement>("#versions");
 const list = $<HTMLUListElement>(".versions-list", dialog);
 const ok = $<HTMLButtonElement>('button[value="install"]', dialog);
+const cancel = $<HTMLButtonElement>('button[value="cancel"]', dialog);
 const failure = $<HTMLParagraphElement>(".field-error", dialog);
 
-const date = new Intl.DateTimeFormat("de-DE", {day: "numeric", month: "short", year: "numeric"});
+const months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
+
+// date sets a day as the forge's release pages do: »28. Sep. 2026«
+function date(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
 
 export function setupVersions() {
   rowAction("versions", {
@@ -35,6 +42,7 @@ async function chooseVersion(app: Status) {
   const question = ++asked;
   $("#versions-title", dialog).textContent = `${app.name}: andere Version installieren`;
   list.replaceChildren();
+  cancel.textContent = "Abbrechen";
   setDialogState(dialog, "loading");
   const answer = ask(dialog);
 
@@ -51,6 +59,7 @@ async function chooseVersion(app: Status) {
   } catch (err) {
     if (question !== asked) return;
     failure.textContent = `Releases nicht erreichbar: ${errorText(err)}`;
+    cancel.textContent = "Schließen";
     setDialogState(dialog, "failed");
   }
 
@@ -60,7 +69,7 @@ async function chooseVersion(app: Status) {
 }
 
 function item(v: Version): PickItem {
-  const when = v.publishedAt ? date.format(new Date(v.publishedAt)) : "";
+  const when = v.publishedAt ? date(v.publishedAt) : "";
   if (!v.installable) {
     return {value: v.version, state: "invalid", detail: when, tag: v.prerelease, note: "Nichts für diesen Mac", disabled: true};
   }

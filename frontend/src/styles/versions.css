@@ -2,16 +2,15 @@
 
 /* the releases as a packing list with one radio per line; version, date,
    tag and note stand in columns that line up across the lines */
-#versions { inline-size: min(34rem, calc(100vw - 2rem)); }
+#versions { inline-size: min(30rem, calc(100vw - 2rem)); }
 #versions fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-.versions-wait { min-block-size: 3lh; }
+.versions-wait { min-block-size: 12rem; }
 #versions .field-error { margin-block-end: 1rem; }
 
 .versions-list {
   display: grid;
-  /* fallback before subgrid: version and date still line up */
-  grid-template-columns: auto auto auto minmax(0, 1fr);
-  column-gap: 1.5rem;
+  /* the lines are subgrids; their own gap (.manifest li) is the one that counts */
+  grid-template-columns: minmax(8rem, auto) auto auto minmax(0, 1fr);
   max-block-size: min(22rem, 50vh);
 }
 .versions-list li {
@@ -20,21 +19,19 @@
   grid-template-columns: subgrid;
   align-items: center;
 }
-.versions-list .check, .versions-list [data-state="known"] .check { color: var(--ink); }
+.versions-list .check, .versions-list [data-state="known"] .check { grid-column: 1; gap: 0.5rem; color: var(--ink); }
 .versions-list .manifest-repo { font-family: var(--mono); font-weight: 600; letter-spacing: 0.02em; }
 .versions-list .manifest-detail:empty { display: block; }
-.versions-list .manifest-detail { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.versions-list .check { grid-column: 1; }
-.versions-list .manifest-detail { grid-column: 2; }
+.versions-list .manifest-detail { grid-column: 2; color: var(--ink-2); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .versions-list .channel-tag { grid-column: 3; justify-self: start; }
 .versions-list .manifest-note { grid-column: 4; justify-self: end; margin: 0; text-align: end; }
-.versions-list [data-state="known"] .manifest-note { color: var(--ink); }
 /* a release with nothing for this Mac: greyed, the reason on the right */
-.versions-list [data-state="invalid"] :is(.check, .manifest-repo, .manifest-detail) { color: var(--ink-2); }
-.versions-list [data-state="invalid"] .manifest-note { flex-basis: auto; margin: 0; color: var(--ink-2); }
+.versions-list [data-state="invalid"] :is(.check, .manifest-repo) { color: var(--ink-2); }
+.versions-list [data-state="invalid"] .manifest-note { margin: 0; color: var(--ink-2); }
 
+/* narrow: the first column shrinks to its content, a long reason gets a
+   line of its own under the date */
 @media (width < 480px) {
-  .versions-list { column-gap: 0.75rem; }
-  .versions-list .manifest-note { grid-column: 2 / -1; justify-self: start; }
-  .versions-list .manifest-note:empty { display: none; }
+  .versions-list { grid-template-columns: auto auto auto minmax(0, 1fr); }
+  .versions-list [data-state="invalid"] .manifest-note { grid-column: 2 / -1; justify-self: start; }
 }
