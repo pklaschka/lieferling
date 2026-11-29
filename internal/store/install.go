@@ -362,10 +362,12 @@ func (s *Store) record(app config.App, rel forge.Release, asset forge.Asset, res
 	if err != nil {
 		return state.State{}, err
 	}
+	now := time.Now()
 	st.Set(app.Repo, state.Installed{
 		Version: pick.Version(rel.TagName), Tag: rel.TagName, Asset: asset.Name,
-		Path: res.Path, InstalledAt: time.Now(), Customs: ptr(rep.Stored()),
+		Path: res.Path, InstalledAt: now, Customs: ptr(rep.Stored()),
 	})
+	st.Deliver(app.Repo, state.Delivery{Version: pick.Version(rel.TagName), Tag: rel.TagName, At: now})
 	st.Release(app.Repo)
 	if err := state.Save(s.StatePath, st); err != nil {
 		return state.State{}, err

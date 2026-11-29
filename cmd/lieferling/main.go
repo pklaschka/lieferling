@@ -7,6 +7,8 @@
 //	lieferling update [<repo>...] [--accept-sender] [--accept-digest sha256:…]  update the given apps, or every app with an update
 //	lieferling verify <repo> [--strict] [--json]  check the newest package at customs, install nothing
 //	lieferling policy [<repo>] [standard|strict|off|default] [--workflow <file>|none]  show or set the customs policy
+//	lieferling notes <repo>                 release notes since the installed version
+//	lieferling history [<repo>]             versions this computer had, and since when
 //	lieferling open <repo>                  start the installed app
 //	lieferling channel <repo> stable|prerelease
 //	lieferling remove <repo> [--uninstall]  take it off the list (and off this computer)
@@ -67,7 +69,7 @@ func exitCode(err error) int {
 var errUsage = errors.New("usage")
 
 func usage() error {
-	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | paths", errUsage)
+	return fmt.Errorf("%w: lieferling list | add <repo> [--prerelease] | install <repo>[@<version>] [--accept-sender] [--accept-digest sha256:…] | update [<repo>...] [--accept-sender] [--accept-digest sha256:…] | verify <repo> [--strict] [--json] | policy [<repo>] [standard|strict|off|default] [--workflow <file>|none] | notes <repo> | history [<repo>] | open <repo> | channel <repo> stable|prerelease | remove <repo> [--uninstall] | export [<file>] | import <file|url|-> [--dry-run] | paths", errUsage)
 }
 
 func run(ctx context.Context, s *store.Store, args []string, out io.Writer) error {
@@ -149,6 +151,18 @@ func run(ctx context.Context, s *store.Store, args []string, out io.Writer) erro
 
 	case "policy":
 		return policy(s, pos, *workflow, workflowSet, out)
+
+	case "notes":
+		if len(pos) != 1 {
+			return usage()
+		}
+		return showNotes(ctx, s, pos[0], out)
+
+	case "history":
+		if len(pos) > 1 {
+			return usage()
+		}
+		return showHistory(s, pos, out)
 
 	case "open":
 		if len(pos) != 1 {
@@ -254,6 +268,9 @@ lieferling manages apps installed from GitHub, Forgejo and Gitea releases.
   lieferling policy <repo> standard|strict|off|default [--workflow <file>|none]
                                           set an exception (default removes it) or the
                                           workflow that must have built the app
+  lieferling notes <repo>                 release notes from the installed to the newest
+                                          version, or of the last update
+  lieferling history [<repo>]             versions this computer had, and since when
   lieferling open <repo>                  start the installed app
   lieferling channel <repo> stable|prerelease
   lieferling remove <repo> [--uninstall]  take it off the list (and off this computer)

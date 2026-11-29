@@ -33,7 +33,19 @@ type State struct {
 	// installed (verdict held or ask). It is replaced by the next attempt and
 	// removed by a successful install.
 	Held map[string]verify.Report `json:"held,omitempty"`
+	// History maps a repository to the versions this computer received,
+	// oldest first, at most historyLimit.
+	History map[string][]Delivery `json:"history,omitempty"`
 }
+
+// Delivery is one version this computer received.
+type Delivery struct {
+	Version string    `json:"version"`
+	Tag     string    `json:"tag"`
+	At      time.Time `json:"at"`
+}
+
+const historyLimit = 20
 
 // DefaultPath is LIEFERLING_STATE if set, else Lieferling/state.json in the user's
 // configuration directory (on macOS: ~/Library/Application Support).
@@ -74,10 +86,58 @@ func (s *State) Set(repo string, in Installed) {
 	s.Apps[key(repo)] = in
 }
 
-// Delete forgets an installation and any package held for it.
+// Delete forgets an installation, any package held for it and its history:
+// the app left this computer.
 func (s *State) Delete(repo string) {
 	delete(s.Apps, key(repo))
+	delete(s.History, key(repo))
 	s.Release(repo)
+}
+
+// Deliver adds a version to the history of repo. Installing the version
+// that arrived last again adds nothing.
+func (s *State) Deliver(repo string, d Delivery) {
+	if s.History == nil {
+		s.History = map[string][]Delivery{}
+	}
+	h := s.History[key(repo)]
+	if n := len(h); n > 0 && sameRelease(h[n-1], d) {
+		return
+	}
+	h = append(h, d)
+	if len(h) > historyLimit {
+		h = append([]Delivery(nil), h[len(h)-historyLimit:]...)
+	}
+	s.History[key(repo)] = h
+}
+
+func sameRelease(a, b Delivery) bool {
+	if a.Tag != "" && b.Tag != "" {
+		return a.Tag == b.Tag
+	}
+	return a.Version == b.Version
+}
+
+// HistoryOf returns the history of repo, newest first.
+func (s *State) HistoryOf(repo string) []Delivery {
+	h := s.History[key(repo)]
+	out := make([]Delivery, len(h))
+	for i, d := range h {
+		out[len(h)-1-i] = d
+	}
+	return out
+}
+
+// seedHistory starts the history of every installation that has none with
+// the installation itself, so state files from before the history have one
+// entry. It is written with the next Save.
+func (s *State) seedHistory() {
+	for repo, in := range s.Apps {
+		if len(s.History[repo]) > 0 {
+			continue
+		}
+		s.Deliver(repo, Delivery{Version: in.Version, Tag: in.Tag, At: in.InstalledAt})
+	}
 }
 
 // Hold records the report of a package that was not installed. The text is
@@ -114,6 +174,7 @@ func Load(path string) (State, error) {
 	if s.Apps == nil {
 		s.Apps = map[string]Installed{}
 	}
+	s.seedHistory()
 	return s, nil
 }
 

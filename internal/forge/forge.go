@@ -25,7 +25,10 @@ type Release struct {
 	Prerelease  bool      `json:"prerelease"`
 	PublishedAt time.Time `json:"published_at"`
 	HTMLURL     string    `json:"html_url"`
-	Assets      []Asset   `json:"assets"`
+	// Body is the release notes as Markdown, written by whoever published
+	// the release: untrusted text.
+	Body   string  `json:"body"`
+	Assets []Asset `json:"assets"`
 }
 
 // Asset is a file attached to a release.

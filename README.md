@@ -134,6 +134,8 @@ lieferling update [<repo>...]           update the given apps, or every app with
 lieferling verify <repo> [--strict]     check the newest package at customs, install nothing
 lieferling policy [<repo>] [standard|strict|off|default] [--workflow <file>]
                                         show or set the customs policy
+lieferling notes <repo>                 release notes since the installed version
+lieferling history [<repo>]             versions this Mac had, and since when
 lieferling open <repo>                  start the installed app
 lieferling channel <repo> stable|prerelease
 lieferling remove <repo> [--uninstall]  take it off the list (and off this computer)
