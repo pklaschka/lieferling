@@ -8,6 +8,7 @@ import (
 
 	"github.com/pklaschka/lieferling/internal/config"
 	"github.com/pklaschka/lieferling/internal/forge"
+	"github.com/pklaschka/lieferling/internal/notes"
 	"github.com/pklaschka/lieferling/internal/pick"
 	"github.com/pklaschka/lieferling/internal/state"
 	"github.com/pklaschka/lieferling/internal/verify"
@@ -43,6 +44,15 @@ type Status struct {
 	// Policy is the app's own customs exception: "", "standard", "strict"
 	// or "off".
 	Policy string `json:"policy"`
+	// ReleasesBehind counts the releases between the installed and the
+	// newest version (0 without an update); Breaking guesses that one of
+	// them breaks something.
+	ReleasesBehind int  `json:"releasesBehind"`
+	Breaking       bool `json:"breaking"`
+	// DeliveredAt is when the installed version arrived here (RFC 3339, ""
+	// when Lieferling did not install it), Previous the version it replaced.
+	DeliveredAt string `json:"deliveredAt"`
+	Previous    string `json:"previous"`
 }
 
 // List returns the status of every app, asking the forges for all at once.
@@ -75,6 +85,9 @@ func (s *Store) status(ctx context.Context, a config.App, st state.State) Status
 	out := s.statusOf(ctx, a, st)
 	out.Customs = customs(a, st, out)
 	out.Policy = a.Verify
+	if out.ManagedByLieferling {
+		out.DeliveredAt, out.Previous = delivered(st, a.Repo)
+	}
 	return out
 }
 
@@ -118,6 +131,9 @@ func (s *Store) statusOf(ctx context.Context, a config.App, st state.State) Stat
 	}
 	out.Asset = asset.Name
 	out.UpdateAvailable = out.Installed != "" && pick.Newer(out.Latest, out.Installed)
+	if out.UpdateAvailable {
+		out.ReleasesBehind, out.Breaking = notes.Behind(releases, out.Installed, out.Latest, out.Channel)
+	}
 	return out
 }
 

@@ -74,3 +74,14 @@ func TestAssetDigest(t *testing.T) {
 		t.Errorf("gitea digest = %q", got)
 	}
 }
+
+func TestReleaseBody(t *testing.T) {
+	var gh []Release
+	if err := json.Unmarshal([]byte(`[{"tag_name":"v1","body":"## Neu\n- a"}]`), &gh); err != nil || gh[0].Body != "## Neu\n- a" {
+		t.Fatalf("GitHub body: %+v %v", gh, err)
+	}
+	var gt []giteaRelease
+	if err := json.Unmarshal([]byte(`[{"tag_name":"v1","body":"- b"}]`), &gt); err != nil || gt[0].release().Body != "- b" {
+		t.Fatalf("Gitea body: %+v %v", gt, err)
+	}
+}

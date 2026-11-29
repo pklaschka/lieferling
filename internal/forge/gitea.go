@@ -31,6 +31,7 @@ type giteaRelease struct {
 	Prerelease  bool      `json:"prerelease"`
 	PublishedAt time.Time `json:"published_at"`
 	HTMLURL     string    `json:"html_url"`
+	Body        string    `json:"body"`
 	Assets      []struct {
 		Name        string `json:"name"`
 		Size        int64  `json:"size"`
@@ -101,7 +102,7 @@ func (c *Gitea) Releases(ctx context.Context, r Repo) ([]Release, error) {
 func (g giteaRelease) release() Release {
 	rel := Release{
 		TagName: g.TagName, Name: g.Name, Draft: g.Draft, Prerelease: g.Prerelease,
-		PublishedAt: g.PublishedAt, HTMLURL: g.HTMLURL,
+		PublishedAt: g.PublishedAt, HTMLURL: g.HTMLURL, Body: g.Body,
 	}
 	for _, a := range g.Assets {
 		rel.Assets = append(rel.Assets, Asset{Name: a.Name, URL: a.DownloadURL, Size: a.Size})

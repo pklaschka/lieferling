@@ -7,6 +7,7 @@ require (
 	github.com/sigstore/sigstore-go v1.4.0
 	github.com/theupdateframework/go-tuf/v2 v2.4.2
 	github.com/wailsapp/wails/v3 v3.1.0
+	github.com/yuin/goldmark v1.8.7
 	golang.org/x/mod v0.43.0
 )
 
